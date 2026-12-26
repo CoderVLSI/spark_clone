@@ -17,9 +17,21 @@ Import this folder's project.godot into Godot 4.7.2, wait for asset import and p
 | Click an inhabitant or press Tab | Follow a life, inspect health, hunger, karma and recent memories |
 | Space in the world | Pause |
 | F | Cycle 1×, 4× and 16× |
+| M | Open or close the live territory map |
 | H | Toggle the overlay |
 
 Try **2**, then **F**. The first fire starts at simulation second 15. Orange rings mark its reach. Flooding begins at second 32. Press Tab to follow a resident across lives.
+
+## Watch societies form
+
+![Atlas](references/atlas.png)
+
+Press M and F to watch four regions develop. Rings mark influence rather than hard borders. A migrant changes home on arrival. The map reports population, speech, drought, wars and treaties. Press M again, then Tab to read a resident’s account of creation.
+
+- Initially the island shares a four-word vocabulary. Communities with at least five residents begin building at 10 seconds. At 24 seconds, they develop regional customs and vowel shifts. At 40 seconds, they can form countries and change consonants. The invented languages are small rule-based lexicons, with names and changes defined in sim/society.gd.
+- Drought, fire and hunger can prompt migration. Scarcity can also spark a 12-second conflict between neighboring countries. Encounters can cause up to two deaths per war, followed by a treaty and a 20-second truce. Wars are simulated through rules and the map, without combat animations.
+- The population starts at different ages. Child, youth, adult and elder versions of three original tales use seed, clay and ocean imagery. A nearby older storyteller can pass on a tale. Each teller adapts the ending to the current yuga. The yugas repeat in 160, 120, 80 and 40 seconds for Satya, Treta, Dvapara and Kali respectively. These are accelerated artistic periods. The six spoken lines in the opening are separate from these written stories.
+- The island is a prototype for one Bhuloka. The other lokas and a full planet are outside this build. The settlements are scenery with no building collisions.
 
 ## What runs
 
@@ -40,10 +52,11 @@ For personal desktop use, set GEMINI_API_KEY in the environment before launching
 
 [Landscape concept](references/island.png) · [Prop concept](references/props.png) · [Blender model sheet](art/kit.jpg) · [Agent view](references/follow.png) · [Overview](references/overview.png)
 
-Rebuild the five models with Blender 4.3.2 from this directory. Add the optional suffix `-- --kit` to render the model sheet.
+Rebuild the five original models with Blender 4.3.2 from this directory. Add the optional suffix `-- --kit` to render the model sheet.
 
 ```sh
 blender -b -t 2 --factory-startup --python-exit-code 1 -P art/build.py
+blender -b -t 2 --factory-startup --python-exit-code 1 -P art/settlement.py
 ```
 
 The procedural opening uses cinema/creation.gdshader and transitions into a live camera approach. English dialogue uses ElevenLabs v4, Sudha - Warm, Clear. Playback is local. To regenerate missing clips only, run `python cinema/narrate.py` with ffprobe installed and the elevenlabs or ELEVENLABS_API_KEY environment variable set. This sends the dialogue to ElevenLabs and consumes credits. The original drone score can be rebuilt with NumPy and FFmpeg.
@@ -62,6 +75,9 @@ godot --headless -s tests/test_fire.gd
 godot --headless -s tests/test_gemini.gd
 godot --headless -s tests/test_integrated.gd
 godot --headless -s tests/test_opening.gd
+godot --headless -s tests/test_atlas.gd
+godot --headless -s tests/test_society.gd
+godot --headless -s tests/test_tradition.gd
 ```
 
 To save four stills to the Godot user data directory on a graphical desktop, run `godot -- --capture`. This bypasses the intro and Gemini.

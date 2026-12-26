@@ -9,6 +9,8 @@ const ACTIONS := ["forage", "rest", "explore", "flee", "share"]
 const ROOTS := ["Aru", "Ila", "Kir", "Rav", "Nir", "Uma", "Dev", "Ama", "Vas", "Tar"]
 const ENDS := ["na", "vi", "ja", "ka", "in", "ti", "ya", "shi", "nu", "la"]
 
+var society = preload("res://sim/society.gd").new()
+var tradition = preload("res://sim/tradition.gd").new()
 var agents: Array = []
 var trees: Array[Vector2] = []
 var fruit: Array[int] = []
@@ -50,6 +52,8 @@ func setup(seed_value: int) -> void:
 			fruit.append(8)
 	for i in 100:
 		agents.append(_birth(i))
+	society.setup(self)
+	tradition.setup(self)
 	_log("100 lives begin on the island.")
 
 func _point() -> Vector2:
@@ -97,6 +101,9 @@ func advance(delta: float) -> void:
 					fruit[j] = mini(8, fruit[j] + 1)
 		for a in agents:
 			_live(a)
+		if _ticks % 10 == 0:
+			society.tick(self)
+			tradition.tick(self)
 
 func _update_fires() -> void:
 	var phase := _ticks % 400
@@ -181,11 +188,15 @@ func _live(a: Dictionary) -> void:
 	a.hot = heat <= FIRE_RADIUS
 	if a.hunger >= 1:
 		a.hp -= STEP * 0.065
-	if a.age >= a.lifespan or a.hp <= 0:
+	if a.age >= a.lifespan or a.hp <= 0 or a.get("war_wound",false):
 		var cause := "age" if a.age >= a.lifespan else ("flood" if a.inside else "hunger")
 		if a.hot and a.hp <= 0:
 			cause = "fire"
+		if a.get("war_wound",false):
+			cause = "war"
 		var child := _birth(a.id, a)
+		society.born(child,a)
+		tradition.born(child)
 		agents[a.id] = child
 		rebirths += 1
 		_log("%s died of %s and began life %d." % [a.name, cause, child.life])
@@ -197,6 +208,13 @@ func _live(a: Dictionary) -> void:
 	if elapsed >= a.next:
 		a.next = elapsed + _rng.randf_range(0.7, 1.4)
 		_plan(a, distance)
+	if a.get("migration_target") is Vector2 and distance > 5 and heat > 3.6 and a.hunger < .86:
+		a.target = a.migration_target
+		a.action = "migrate"
+		_move(a)
+		return
+	elif a.action == "migrate":
+		_plan(a,distance)
 	if a.action == "rest":
 		return
 	if a.action == "share" and a.recipient >= 0:
@@ -295,15 +313,18 @@ func _remember(a: Dictionary, what: String) -> void:
 func observations() -> Array:
 	var result := []
 	for a in agents:
-		result.append({
+		var observation := {
 			"id": a.id, "life": a.life, "name": a.name, "action": a.action,
 			"hunger": snappedf(a.hunger, 0.01), "hp": snappedf(a.hp, 0.01),
 			"fruit_in_hand": a.food, "food_known": not a.known.is_empty(),
 			"danger_distance": snappedf(_danger(a.pos), 0.1), "flooding": flooding,
 			"fire_distance": null if fires.is_empty() else snappedf(a.pos.distance_to(_nearest_fire(a.pos)), 0.1),
 			"hunger_nearby": _recipient(a) >= 0, "karma": a.karma,
-			"generosity": snappedf(a.generosity, 0.01), "memory": a.memory.duplicate()
-		})
+			"generosity": snappedf(a.generosity, 0.01), "memory": a.memory.duplicate(),
+			"stage":tradition.stage(a), "creation_story":tradition.story(a)
+		}
+		observation.merge(society.observation(a))
+		result.append(observation)
 	return result
 
 func apply_decisions(items: Array) -> void:

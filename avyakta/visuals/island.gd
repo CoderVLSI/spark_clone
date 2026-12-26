@@ -163,7 +163,7 @@ func landscape() -> void:
 
 func assemble(world) -> void:
 	rng.seed = 431
-	for kind in ["shrine","lotus","rock","tree","jiva"]:
+	for kind in ["shrine","lotus","rock","tree","jiva","hut","hall","watchtower"]:
 		library[kind] = load("res://assets/models/%s.glb" % kind)
 	lighting()
 	landscape()
@@ -193,6 +193,7 @@ func assemble(world) -> void:
 
 func sync(world, dt: float) -> void:
 	update_fires(world.fires)
+	grow(world)
 	hazard_mat.albedo_color = Color("ce5348") if world.flooding else Color("168598")
 	for pool in pools:
 		pool.position.y = .16 if world.flooding else .06
@@ -201,6 +202,8 @@ func sync(world, dt: float) -> void:
 		indicators[i].scale = Vector3.ONE*(.8+.085*world.fruit[i])
 	for a in world.agents:
 		var actor: Node3D = people[a.id]
+		var age: float = a.age/a.lifespan
+		actor.scale = Vector3.ONE*(.58+.42*smoothstep(0,.31,age)-.065*smoothstep(.75,1.,age))
 		var p := Vector3(a.pos.x,0,a.pos.y)
 		var factor := minf(1,dt*14)
 		if p.distance_squared_to(actor.position) > 4:
@@ -262,3 +265,34 @@ func update_fires(fires: Array) -> void:
 	for p in fires:
 		if not fire_nodes.has(p):
 			fire_nodes[p] = make_fire(p)
+
+var buildings := {}
+var used_sites := []
+
+func grow(world) -> void:
+	for region in world.society.regions:
+		for stage in region.settlement_level:
+			var key: String = region.name+str(stage)
+			if buildings.has(key):
+				continue
+			var center: Vector2 = region.center
+			var best := -INF
+			var site := center
+			for i in 70:
+				var q := center+Vector2.from_angle(i*2.39996)*(.5+sqrt(i)*1.24)
+				var clearance := 46.-q.length()
+				for v in world.trees:
+					clearance = minf(clearance,q.distance_to(v)-2.6)
+				for v in used_sites:
+					clearance = minf(clearance,q.distance_to(v)-3.)
+				for v in world.hazards:
+					clearance = minf(clearance,q.distance_to(v)-4.)
+				if clearance > best:
+					best = clearance
+					site = q
+			used_sites.append(site)
+			var kind: String = ["hut","hall","watchtower"][stage]
+			var p := Vector3(site.x,0,site.y)
+			var obj := place(kind,p,.8,atan2(-p.x,-p.z))
+			buildings[key] = obj
+			disk(2.4,.06,paint(region.color),p)

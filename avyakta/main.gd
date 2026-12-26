@@ -18,6 +18,7 @@ var stopped := false
 var until_request := 5.0
 var capture := false
 var opening := preload("res://cinema/opening.gd").new()
+var atlas := preload("res://visuals/atlas.gd").new()
 var marker := MeshInstance3D.new()
 
 
@@ -47,7 +48,12 @@ func _ready() -> void:
 	panel(controls,Vector2(26,-65),16)
 	controls.anchor_top = 1
 	controls.anchor_bottom = 1
-	controls.text = "Right drag  Orbit      Wheel  Zoom      WASD  Pan      Click / Tab  Follow      1–3  Views      Space  Pause      F  Speed      H  Hide      R  Replay"
+	controls.text = "Right drag  Orbit      Wheel  Zoom      WASD  Pan      Click / Tab  Follow      1–3  Views      Space  Pause      F  Speed      H  Hide      R  Replay      M  Map"
+	hud.add_child(atlas)
+	atlas.world = world
+	atlas.visible = false
+	atlas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	atlas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	update_camera()
 	add_child(opening)
 	opening.finished.connect(end_opening)
@@ -98,17 +104,23 @@ func _process(delta: float) -> void:
 		island.sync(world,dt*speed)
 	var move := Vector3(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),0,
 		float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
-	if move.length() > 0:
+	if move.length() > 0 and not atlas.visible:
 		selected = -1
 		focus += move.normalized().rotated(Vector3.UP,yaw)*delta*distance*.55
 		focus = focus.limit_length(108)
 	update_camera()
 	var state := "Paused" if stopped else "%d×" % speed
 	top.text = "A V Y A K T A      /      %d lives      ·      %d %s      ·      %02d:%02d      %s      /      %s" % [world.agents.size(),world.rebirths,"rebirth" if world.rebirths == 1 else "rebirths",int(world.elapsed/60),int(world.elapsed)%60,state,gemini.status]
-	info.visible = selected >= 0 or world.flooding or world.rebirths > 0 or not world.fires.is_empty()
+	top.text += "   /   "+world.tradition.yuga
+	if atlas.visible:
+		atlas.queue_redraw()
+	info.visible = not atlas.visible and (selected >= 0 or world.flooding or world.rebirths > 0 or not world.fires.is_empty())
 	if selected >= 0:
 		var a: Dictionary = world.agents[selected]
 		info.text = "%s    /    Life %d    ·    %s\nHealth %d%%    Hunger %d%%    Karma %d" % [a.name,a.life,a.action.capitalize(),a.hp*100,a.hunger*100,a.karma]
+		info.text += "\n%s   ·   %s   ·   %s" % [world.tradition.stage(a),world.society.regions[a.region].name,a.language]
+		info.text += "\n%s   /   %s" % [a.culture,a.country if a.country else "No country"]
+		info.text += "\n\nCreation story   ·   %s Yuga\n%s\n" % [world.tradition.yuga,world.tradition.story(a)]
 		if not a.memory.is_empty():
 			info.text += "\n"+str(a.memory.front())
 		if not a.thought.is_empty():
@@ -140,6 +152,7 @@ func follow(index: int) -> void:
 	update_camera()
 
 func start_opening() -> void:
+	atlas.visible = false
 	view(0)
 	hud.visible = false
 	opening.begin()
@@ -152,6 +165,12 @@ func _unhandled_input(e: InputEvent) -> void:
 	if opening.running:
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_SPACE,KEY_ESCAPE]:
 			opening.stop()
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_M:
+		hud.visible = true
+		atlas.visible = not atlas.visible
+		return
+	if atlas.visible and not (e is InputEventKey and e.keycode in [KEY_SPACE,KEY_F,KEY_R]):
 		return
 	if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 		yaw -= e.relative.x*.005
