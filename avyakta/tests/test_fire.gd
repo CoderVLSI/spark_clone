@@ -28,7 +28,13 @@ func _init() -> void:
 	assert(site not in w.fires and not w.fires.is_empty() and w.fruit[index] == 0)
 	w.advance(7)
 	assert(w.flooding and w.fires.is_empty())
-	w.advance(8)
+	# Isolate the regrowth tick from foragers and regional drought.
+	w.advance(7.9)
+	for resident in w.agents:
+		resident.next = w.elapsed + 0.2
+	w.society._time = 29
+	w.advance(.1)
+	w.society._time = 40
 	assert(w.fruit[index] > 0)
 	w.advance(15)
 	assert(w.fires.size() == 1)

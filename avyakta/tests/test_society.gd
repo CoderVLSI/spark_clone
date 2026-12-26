@@ -7,8 +7,18 @@ func _init() -> void:
 	assert(s.regions.size() == 4)
 	assert(s.regions[0].words == s.regions[1].words)
 	assert(s.regions[0].territory == 3.0)
+	# A camp cannot skip a missing discovery just because years have passed.
+	var r: Dictionary = s.regions[0]
+	s._time = 1000
+	s._settle(0, w)
+	assert(r.settlement_level == 0)
+	for skill in ["Gathering", "Sowing", "Agriculture"]:
+		r.discoveries.append(skill)
+		s._settle(0, w)
+		assert(r.settlement_level == r.discoveries.size())
+	w.setup(42)
 	w.advance(10)
-	assert(s.regions[0].settlement_level == 1 and s.regions[0].established)
+	assert(s.regions[0].established and "Gathering" in s.regions[0].discoveries)
 	w.advance(14)
 	assert(s.regions[0].words != s.regions[1].words)
 	assert(s.regions[0].culture != s.regions[1].culture)

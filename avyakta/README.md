@@ -1,83 +1,75 @@
-# Avyakta · The first island
+# Avyakta 0.2 · The living island
 
-![Godot island render](references/godot.png)
+[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-Windows-x64.zip) · [Regional map](references/bhuloka.png) · [Village](references/village.png) · [Opening](references/creation.png)
 
-One hundred simulated lives share a small island. Follow a resident through hunger, wildfire, floods, ageing and rebirth. The opening dialogue is an original meditation inspired by the Upanishads and Narayana traditions. Its image of one moon reflected in many ripples evokes Chidabhasa. It is an artistic interpretation. Simulated behavior does not demonstrate subjective experience.
+![An inhabitant's memories and relationships in Godot](references/family.png)
 
-## Play on desktop
+## Start on Windows
 
-Import this folder's project.godot into Godot 4.7.2, wait for asset import and press F5. The GLBs, music and all six English dialogue clips are included. No account, Blender install or local language model is needed to play. This project runs independently of SproutSaga.
+Extract the ZIP and run Avyakta.exe. The executable is unsigned and contains the game data, music and six English voice clips. It can run offline. The project uses Godot 4.7.2 with the OpenGL compatibility renderer. The Windows build was smoke-tested under Wine on Linux. Native Windows and RTX 5050 performance have not been measured.
 
-| Control | Action |
-| --- | --- |
-| Space or Escape during the opening | Skip to the island |
-| R | Replay the opening without resetting the population |
-| 1 / 2 / 3 | Home, island overview, sanctuary |
-| Right drag, wheel, WASD | Orbit, zoom, pan |
-| Click an inhabitant or press Tab | Follow a life, inspect health, hunger, karma and recent memories |
-| Space in the world | Pause |
-| F | Cycle 1×, 4× and 16× |
-| M | Open or close the live territory map |
-| H | Toggle the overlay |
+In the opening, a seeker asks how one light can appear in many lives. This is an original artistic interpretation drawing on Narayana traditions and Chidabhasa. The settlement simulation is an experiment with programmed rules. It cannot establish subjective consciousness.
 
-Try **2**, then **F**. The first fire starts at simulation second 15. Orange rings mark its reach. Flooding begins at second 32. Press Tab to follow a resident across lives.
+## Controls
 
-## Watch societies form
+| Key | Effect |
+|---|---|
+| Space or Escape in the opening | Skip |
+| R | Replay creation without advancing the simulation |
+| Mouse wheel / right drag / WASD | Zoom, orbit and pan |
+| 1 / 2 / 3 | Reset to island, overhead, sanctuary |
+| Click a resident or Tab | Follow a life, inspect hunger, health, family and stories |
+| I | Toggle life records |
+| [ / ] | Browse earlier lives and return to the current one |
+| M | View settlement territories, migration, language and wars |
+| G | Switch between the regional terrain and the home island |
+| Space / F / H | Pause, change simulation speed, hide interface |
+| F5 | Save to disk in desktop play |
 
-![Atlas](references/atlas.png)
+## Persistence
 
-Press M and F to watch four regions develop. Rings mark influence rather than hard borders. A migrant changes home on arrival. The map reports population, speech, drought, wars and treaties. Press M again, then Tab to read a resident’s account of creation.
+A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. To start over, close the game and move both bhuloka-v2.save and bhuloka-v2.save.bak from %APPDATA%\\Godot\\app_userdata\\Avyakta to another location. Saves are local and versioned.
 
-- Initially the island shares a four-word vocabulary. Communities with at least five residents begin building at 10 seconds. At 24 seconds, they develop regional customs and vowel shifts. At 40 seconds, they can form countries and change consonants. The invented languages are small rule-based lexicons, with names and changes defined in sim/society.gd.
-- Drought, fire and hunger can prompt migration. Scarcity can also spark a 12-second conflict between neighboring countries. Encounters can cause up to two deaths per war, followed by a treaty and a 20-second truce. Wars are simulated through rules and the map, without combat animations.
-- The population starts at different ages. Child, youth, adult and elder versions of three original tales use seed, clay and ocean imagery. A nearby older storyteller can pass on a tale. Each teller adapts the ending to the current yuga. The yugas repeat in 160, 120, 80 and 40 seconds for Satya, Treta, Dvapara and Kali respectively. These are accelerated artistic periods. The six spoken lines in the opening are separate from these written stories.
-- The island is a prototype for one Bhuloka. The other lokas and a full planet are outside this build. The settlements are scenery with no building collisions.
+## What the simulation does
 
-## What runs
-
-- A fixed 0.1 s step, 100 agents, 16 fruit trees, three dangerous pools and recurring fires. Wildfires spread every three seconds until the surge extinguishes them. A tree loses its available food when it burns. Agents can remember injury, flee, forage, rest, share food and explore.
-- Hunger and damage reduce health. Lifespans range from 120 to 260 simulated seconds. Death creates a new life with the same ID, inherited generosity and boldness with variation, and a persistent sharing score called karma. Explicit memories clear. These rules are experimental design choices.
-- The playable area is about 96 m across. Mountains, sea and floating islands are scenery. The opening planet is a shader. Earth-scale streaming, additional lokas, save files, character rigs and invented tools are future work. The current agent bodies move as rigid meshes.
-- The CPU simulation works offline. Gemini is the only optional language model. Its output is constrained to five actions and a short line of dialogue. Survival reflexes can override a plan. This prototype does not test independent philosophical discovery.
+- **Land.** Press G to survey a procedural 16 × 16 km terrain mesh with mountains, coasts and inland channels. The gold marker indicates home. Colored expedition markers illustrate routes for established countries. They are schematic and do not transport residents or goods. The detailed simulation runs on the central 96 m island. Additional lokas and full planetary terrain are outside this build.
+- **Survival.** The island has 16 fruit trees, 24 moving deer slots, eight plots, fire, droughts and floods. Hunters track deer, and a refuge protects the last four. Foragers collect seeds. Residents plant and harvest grain. Drought slows growth. Use F to observe several generations.
+- **Families.** The population is held at 100. When a life ends, a new one begins. An eligible nearby adult pair can become parents. Contact builds bonds, and close kin are excluded. Offspring inherit a blend of vigor and perception with variation. If no couple qualifies, a new founder fills the slot. Biological inheritance is separate from a resident's rebirth tendencies and karma. The observer retains selected highlights, while the new resident starts without the past life's explicit memories.
+- **Culture.** Three original origin tales vary with life stage and the four yugas. An older resident can teach a younger listener. The four eras last 160, 120, 80 and 40 simulated seconds. The in-world stories are written, separate from the voiced opening.
+- **Settlements.** A community needs enough residents and discoveries from gathering, sowing and harvesting to unlock its hut, hall and watchtower. Migration and food pressure can lead to conflict and treaties. Customs, four-word dialect changes, discovery prerequisites and war rules are authored. Buildings have no collision interiors.
 
 ## Optional Gemini
 
-For personal desktop use, set GEMINI_API_KEY in the environment before launching Godot. Keep the key outside the project. When enabled, the app sends batches of up to ten simulated observations including memories to Google's Gemini API. Leave the variable unset to stay offline. Never distribute a client with embedded credentials.
+Gemini is the only language model. Offline action selection works through local algorithms. If GEMINI_API_KEY is set when launching, simulated observations including memories and creation stories are sent to Google. Keep the key outside the project and use a private desktop environment. The game never needs an ElevenLabs key for playback.
 
-- GEMINI_MODEL defaults to gemini-3.5-flash-lite. Override it with a compatible model available to your project.
-- AVYAKTA_DAILY_LIMIT defaults to 15 attempts per rolling 24 hours. Set 0 to disable. The local ledger is user://gemini_requests.json. The cap applies to one local installation and does not guarantee free usage. Check [your actual quotas](https://aistudio.google.com/rate-limit).
-- One attempt per minute at most, with backoff. Late replies from a previous life are ignored. No live Gemini call is required by the tests.
+GEMINI_MODEL defaults to gemini-3.5-flash-lite. Override it with a compatible model available to your account. AVYAKTA_DAILY_LIMIT defaults to 15 attempted batches per rolling 24 hours, with up to 10 residents each, a one-minute minimum interval and backoff. Set it to 0 to disable calls. [Check provider quotas](https://aistudio.google.com/rate-limit). The local ledger cannot guarantee free usage.
 
-## Art and sound
+## Development
 
-[Landscape concept](references/island.png) · [Prop concept](references/props.png) · [Blender model sheet](art/kit.jpg) · [Agent view](references/follow.png) · [Overview](references/overview.png)
+Open project.godot with Godot 4.7.2. The assets are already included. To rebuild from source, run the following in this directory with matching Godot export templates installed.
 
-Rebuild the five original models with Blender 4.3.2 from this directory. Add the optional suffix `-- --kit` to render the model sheet.
+```sh
+godot --headless --import
+godot --headless --export-release "Windows Desktop" ../Avyakta.exe
+for test in tests/test_*.gd; do godot --headless -s "$test"; done
+```
+
+The opt-in command below measures one live batch of ten agents using the same rate limiter and may consume API quota. The offline tests mock Google responses. No live request was sent during this build.
+
+```sh
+godot --headless -s tests/benchmark_gemini.gd
+```
+
+## Assets
+
+[Environment concept](references/island.png) · [Prop concept](references/props.png) · [Original Blender kit](art/kit.jpg)
+
+Regenerate models from Blender 4.3.2 using each script in art. The living script makes rigged people and deer. Idle and walk animations are selected at runtime.
 
 ```sh
 blender -b -t 2 --factory-startup --python-exit-code 1 -P art/build.py
 blender -b -t 2 --factory-startup --python-exit-code 1 -P art/settlement.py
+blender -b -t 2 --factory-startup --python-exit-code 1 -P art/living.py
 ```
 
-The procedural opening uses cinema/creation.gdshader and transitions into a live camera approach. English dialogue uses ElevenLabs v4, Sudha - Warm, Clear. Playback is local. To regenerate missing clips only, run `python cinema/narrate.py` with ffprobe installed and the elevenlabs or ELEVENLABS_API_KEY environment variable set. This sends the dialogue to ElevenLabs and consumes credits. The original drone score can be rebuilt with NumPy and FFmpeg.
-
-```sh
-python cinema/score.py
-ffmpeg -i cinema/dawn.wav -c:a libvorbis -q:a 4 cinema/dawn.ogg
-```
-
-## Verify
-
-```sh
-godot --headless --import
-godot --headless -s tests/test_world.gd
-godot --headless -s tests/test_fire.gd
-godot --headless -s tests/test_gemini.gd
-godot --headless -s tests/test_integrated.gd
-godot --headless -s tests/test_opening.gd
-godot --headless -s tests/test_atlas.gd
-godot --headless -s tests/test_society.gd
-godot --headless -s tests/test_tradition.gd
-```
-
-To save four stills to the Godot user data directory on a graphical desktop, run `godot -- --capture`. This bypasses the intro and Gemini.
+The English opening uses ElevenLabs v4 with Sudha - Warm, Clear. Running python cinema/narrate.py with the elevenlabs or ELEVENLABS_API_KEY environment variable and ffprobe installed regenerates only missing clips and consumes credits. Rebuild the original ambient music using python cinema/score.py with NumPy, then encode dawn.wav as dawn.ogg with FFmpeg.

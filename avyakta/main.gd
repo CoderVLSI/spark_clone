@@ -19,14 +19,30 @@ var until_request := 5.0
 var capture := false
 var opening := preload("res://cinema/opening.gd").new()
 var atlas := preload("res://visuals/atlas.gd").new()
+const Archive = preload("res://sim/archive.gd")
+var terrain := preload("res://visuals/bhuloka.gd").new()
+var persistent := false
+var save_due := 60.
+var feedback := ""
+var message_until := 0
+var history_index := -1
+var details := Label.new()
+var logbook := false
 var marker := MeshInstance3D.new()
 
 
 func _ready() -> void:
 	capture = "--capture" in OS.get_cmdline_user_args()
 	world.setup(108)
+	add_child(terrain)
+	persistent = not capture and DisplayServer.get_name() != "headless" and not OS.get_cmdline_args().has("-s") and not OS.get_cmdline_args().has("--script")
+	if persistent and Archive.restore(world):
+		notify("Resumed saved world")
+		save_due = world.elapsed+60.
+
 	add_child(island)
 	island.assemble(world)
+	island.sync(world,1.)
 	add_child(gemini)
 	gemini.decisions.connect(world.apply_decisions)
 	add_child(cam)
@@ -45,10 +61,17 @@ func _ready() -> void:
 	add_child(hud)
 	panel(top,Vector2(26,25),20)
 	panel(info,Vector2(26,92),17)
+	panel(details,Vector2(26,92),16)
+	details.anchor_left = 1
+	details.anchor_right = 1
+	details.position.x = get_viewport().get_visible_rect().size.x-458
+	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	details.size = Vector2(432,0)
+	details.visible = false
 	panel(controls,Vector2(26,-65),16)
 	controls.anchor_top = 1
 	controls.anchor_bottom = 1
-	controls.text = "Right drag  Orbit      Wheel  Zoom      WASD  Pan      Click / Tab  Follow      1–3  Views      Space  Pause      F  Speed      H  Hide      R  Replay      M  Map"
+	controls.text = "WASD  Pan    Right drag  Orbit    Wheel  Zoom    Tab  Follow    I  Lives    M  Map    G  World    1–3  Views    Space  Pause    F  Speed    F5  Save    H  Hide    R  Replay"
 	hud.add_child(atlas)
 	atlas.world = world
 	atlas.visible = false
@@ -57,7 +80,7 @@ func _ready() -> void:
 	update_camera()
 	add_child(opening)
 	opening.finished.connect(end_opening)
-	if not capture and DisplayServer.get_name() != "headless":
+	if persistent and world.elapsed == 0:
 		start_opening()
 	if capture:
 		screenshots()
@@ -97,26 +120,49 @@ func _process(delta: float) -> void:
 		return
 	if not stopped:
 		world.advance(dt*speed)
+		if persistent and world.elapsed >= save_due:
+			save_now()
 		until_request -= dt
 		if until_request <= 0 and not capture:
 			gemini.consider(world.observations())
 			until_request = 5
-		island.sync(world,dt*speed)
+		if not terrain.visible:
+			island.sync(world,dt*speed)
 	var move := Vector3(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),0,
 		float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
+	if terrain.visible:
+		terrain.survey(cam,Vector2(move.x,move.z),dt,world)
+		top.text = "B H U L O K A      /      16 × 16 km      ·      X %.2f km     Z %.2f km     /     G   Home" % [terrain.target.x*.001,terrain.target.y*.001]
+		info.visible = true
+		info.text = "Gold   Home island     ·     Coloured markers   Regional expeditions"
+		info.autowrap_mode = TextServer.AUTOWRAP_OFF
+		info.reset_size()
+		return
 	if move.length() > 0 and not atlas.visible:
 		selected = -1
+		logbook = false
 		focus += move.normalized().rotated(Vector3.UP,yaw)*delta*distance*.55
 		focus = focus.limit_length(108)
 	update_camera()
 	var state := "Paused" if stopped else "%d×" % speed
 	top.text = "A V Y A K T A      /      %d lives      ·      %d %s      ·      %02d:%02d      %s      /      %s" % [world.agents.size(),world.rebirths,"rebirth" if world.rebirths == 1 else "rebirths",int(world.elapsed/60),int(world.elapsed)%60,state,gemini.status]
 	top.text += "   /   "+world.tradition.yuga
+	if Time.get_ticks_msec() < message_until:
+		top.text += "   ·   "+feedback
 	if atlas.visible:
 		atlas.queue_redraw()
+	details.visible = selected >= 0 and not atlas.visible and logbook
 	info.visible = not atlas.visible and (selected >= 0 or world.flooding or world.rebirths > 0 or not world.fires.is_empty())
 	if selected >= 0:
 		var a: Dictionary = world.agents[selected]
+		if details.visible:
+			history_index = clampi(history_index,-1,a.life-2)
+			var page := "Current life" if history_index < 0 else "Earlier life %d / %d" % [history_index+1,a.life-1]
+			var detail: String = world.lineage.describe(a) if history_index < 0 else world.lineage.previous(a,history_index)
+			if history_index < 0:
+				detail += "\n\nMemories\n"+"\n".join(a.highlights.slice(0,6))
+			details.text = "%s    ·    [  ] Browse\n\n%s" % [page,detail]
+			details.size = Vector2(432,0)
 		info.text = "%s    /    Life %d    ·    %s\nHealth %d%%    Hunger %d%%    Karma %d" % [a.name,a.life,a.action.capitalize(),a.hp*100,a.hunger*100,a.karma]
 		info.text += "\n%s   ·   %s   ·   %s" % [world.tradition.stage(a),world.society.regions[a.region].name,a.language]
 		info.text += "\n%s   /   %s" % [a.culture,a.country if a.country else "No country"]
@@ -138,6 +184,7 @@ func _process(delta: float) -> void:
 	top.reset_size()
 
 func view(index: int) -> void:
+	logbook = false
 	selected = -1
 	focus = [Vector3(0,8,-5),Vector3.ZERO,Vector3(0,6,-8)][index]
 	distance = [50.,143.,32.][index]
@@ -147,6 +194,8 @@ func view(index: int) -> void:
 
 func follow(index: int) -> void:
 	selected = index
+	history_index = -1
+	logbook = true
 	distance = 8
 	pitch = .36
 	update_camera()
@@ -166,6 +215,22 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_SPACE,KEY_ESCAPE]:
 			opening.stop()
 		return
+	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_F5:
+			save_now()
+			return
+		if e.keycode == KEY_G:
+			toggle_world()
+			return
+	if terrain.visible:
+		if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
+			terrain.azimuth -= e.relative.x*.005
+			terrain.elevation = clampf(terrain.elevation+e.relative.y*.005,.28,1.54)
+		if e is InputEventMouseButton and e.pressed:
+			if e.button_index == MOUSE_BUTTON_WHEEL_UP: terrain.range_m = maxf(450,terrain.range_m*.8)
+			if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: terrain.range_m = minf(21200,terrain.range_m*1.25)
+		if not (e is InputEventKey and e.keycode in [KEY_F,KEY_SPACE,KEY_H]):
+			return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_M:
 		hud.visible = true
 		atlas.visible = not atlas.visible
@@ -198,6 +263,13 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_F: speed = 1 if speed == 16 else speed*4
 			KEY_TAB: follow((selected+1)%world.agents.size())
 			KEY_R: start_opening()
+			KEY_I:
+				if selected < 0: follow(0)
+				else: logbook = not logbook
+			KEY_BRACKETLEFT,KEY_BRACKETRIGHT:
+				if selected >= 0:
+					logbook = true
+					history_index += 1 if e.keycode == KEY_BRACKETLEFT else -1
 			KEY_H: hud.visible = not hud.visible
 
 func screenshots() -> void:
@@ -212,3 +284,32 @@ func screenshots() -> void:
 			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("user://view%d.png"%i)
 	get_tree().quit()
+
+func notify(message: String) -> void:
+	feedback = message
+	message_until = Time.get_ticks_msec()+3500
+
+func save_now() -> void:
+	save_due = world.elapsed+60
+	if persistent:
+		notify("Saved" if Archive.save(world) else "Save failed")
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and persistent:
+		save_now()
+
+func toggle_world() -> void:
+	if not terrain.formed:
+		terrain.build()
+	terrain.visible = not terrain.visible
+	island.visible = not terrain.visible
+	details.visible = false
+	hud.visible = true
+	atlas.visible = false
+	marker.visible = false
+	cam.environment = terrain.environment if terrain.visible else null
+	cam.far = 45000 if terrain.visible else 1600
+	cam.near = 5 if terrain.visible else .05
+	if not terrain.visible:
+		island.sync(world,1.)
+		view(1)

@@ -31,7 +31,7 @@ func setup(world) -> void:
 		regions.append({
 			"name": NAMES[i], "center": CENTERS[i], "color": COLORS[i],
 			"population": 0, "drought": false, "enemy": -1, "territory": 3.0,
-			"established": false, "settlement_level": 0, "country": "",
+			"discoveries": [], "established": false, "settlement_level": 0, "country": "",
 			"language": "Sama", "words": ROOTS.duplicate(), "culture": "Foragers",
 			"fruit": 0, "need": 0, "burning": false, "pressure": 0
 		})
@@ -67,7 +67,7 @@ func observation(a: Dictionary) -> Dictionary:
 	var r: Dictionary = regions[a.region]
 	return {"region": r.name, "language": a.language, "country": a.country,
 		"culture": a.culture, "drought": r.drought, "at_war": r.enemy >= 0,
-		"words": r.words.duplicate(), "migrating": a.destination >= 0}
+		"discoveries": r.discoveries.duplicate(), "words": r.words.duplicate(), "migrating": a.destination >= 0}
 
 func tick(world) -> void:
 	_time += 1
@@ -101,11 +101,18 @@ func tick(world) -> void:
 		_travel(a, world)
 	_politics(world)
 
+func discover(world, a: Dictionary, skill: String) -> void:
+	var r: Dictionary = regions[a.region]
+	if skill not in r.discoveries:
+		r.discoveries.append(skill)
+		world._log("%s discovered %s in %s." % [a.name, skill.to_lower(), r.name])
+
 func _settle(i: int, world) -> void:
 	var r: Dictionary = regions[i]
 	r.territory = move_toward(r.territory, clampf(8 + 0.5 * r.population, 4, 22), 0.36)
-	var level := 3 if _time >= 40 else (2 if _time >= 24 else (1 if _time >= 10 else 0))
-	if r.population < 5 or level <= r.settlement_level:
+	var level: int = r.settlement_level + 1
+	var skills := ["Gathering", "Sowing", "Agriculture"]
+	if r.population < 5 or level > skills.size() or skills[level - 1] not in r.discoveries:
 		return
 	r.settlement_level = level
 	r.established = true

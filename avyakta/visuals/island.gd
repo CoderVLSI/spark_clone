@@ -163,7 +163,7 @@ func landscape() -> void:
 
 func assemble(world) -> void:
 	rng.seed = 431
-	for kind in ["shrine","lotus","rock","tree","jiva","hut","hall","watchtower"]:
+	for kind in ["shrine","lotus","rock","tree","human","deer","hut","hall","watchtower"]:
 		library[kind] = load("res://assets/models/%s.glb" % kind)
 	lighting()
 	landscape()
@@ -189,10 +189,14 @@ func assemble(world) -> void:
 		for j in 8:
 			place("rock",center+radial(j*2.4,4.15,-.08),rng.randf_range(.26,.72),j)
 	for a in world.agents:
-		people.append(place("jiva",Vector3(a.pos.x,0,a.pos.y)))
+		var actor := place("human",Vector3(a.pos.x,0,a.pos.y))
+		living.setup(actor,a.id)
+		people.append(actor)
+	setup_farm(world)
 
 func sync(world, dt: float) -> void:
 	update_fires(world.fires)
+	sync_farm(world,dt)
 	grow(world)
 	hazard_mat.albedo_color = Color("ce5348") if world.flooding else Color("168598")
 	for pool in pools:
@@ -208,8 +212,7 @@ func sync(world, dt: float) -> void:
 		var factor := minf(1,dt*14)
 		if p.distance_squared_to(actor.position) > 4:
 			factor = 1
-		elif p.distance_squared_to(actor.position) > .002:
-			p.y = .064*absf(sin(world.elapsed*7+a.id))
+		living.update(actor,a,dt,p.distance_squared_to(actor.position) > .00025)
 		actor.position = actor.position.lerp(p,factor)
 		actor.rotation.y = lerp_angle(actor.rotation.y,atan2(a.facing.x,a.facing.y),factor)
 
@@ -283,6 +286,8 @@ func grow(world) -> void:
 				var clearance := 46.-q.length()
 				for v in world.trees:
 					clearance = minf(clearance,q.distance_to(v)-2.6)
+				for plot in world.ecology.plots:
+					clearance = minf(clearance,q.distance_to(plot.pos)-2.)
 				for v in used_sites:
 					clearance = minf(clearance,q.distance_to(v)-3.)
 				for v in world.hazards:
@@ -296,3 +301,53 @@ func grow(world) -> void:
 			var obj := place(kind,p,.8,atan2(-p.x,-p.z))
 			buildings[key] = obj
 			disk(2.4,.06,paint(region.color),p)
+
+var living := preload("res://visuals/living.gd").new()
+var deer := []
+var fields := []
+
+func setup_farm(world) -> void:
+	for animal in world.ecology.animals:
+		var obj := place("deer",Vector3(animal.pos.x,0,animal.pos.y))
+		living.setup(obj,deer.size())
+		deer.append(obj)
+	var bed := BoxMesh.new()
+	bed.size = Vector3(3.5,.08,3.5)
+	var blade := CylinderMesh.new()
+	blade.radial_segments = 5
+	blade.top_radius = .035
+	blade.bottom_radius = .155
+	blade.height = 1.
+	for plot in world.ecology.plots:
+		var p := Vector3(plot.pos.x,.06,plot.pos.y)
+		shape(bed,p,paint(Color("965236")))
+		var corn := MultiMesh.new()
+		corn.transform_format = MultiMesh.TRANSFORM_3D
+		corn.mesh = blade
+		corn.instance_count = 36
+		for j in 36:
+			corn.set_instance_transform(j,Transform3D(Basis.IDENTITY,Vector3((j%6-2.5)*.52,.5,(floori(j/6.)-2.5)*.52)))
+		var batch := MultiMeshInstance3D.new()
+		batch.multimesh = corn
+		batch.material_override = paint(Color("7fa529"))
+		add_child(batch)
+		batch.position = p+Vector3.UP*.04
+		fields.append(batch)
+
+func sync_farm(world,dt:float) -> void:
+	for i in deer.size():
+		var animal: Dictionary = world.ecology.animals[i]
+		var obj: Node3D = deer[i]
+		var p := Vector3(animal.pos.x,0,animal.pos.y)
+		obj.visible = animal.alive
+		if not animal.alive: continue
+		var mix_rate := 1. if obj.position.distance_to(p)>2 else minf(dt*15,1)
+		obj.position = obj.position.lerp(p,mix_rate)
+		obj.rotation.y = lerp_angle(obj.rotation.y,atan2(animal.facing.x,animal.facing.y),mix_rate)
+		obj.scale = Vector3.ONE*lerpf(.55,1.,smoothstep(0.,8.,world.elapsed-animal.born_at))
+		living.update(obj,{},dt,true)
+	for i in fields.size():
+		var plot: Dictionary = world.ecology.plots[i]
+		fields[i].visible = plot.planted
+		fields[i].scale.y = .15+plot.growth
+		fields[i].material_override.albedo_color = Color("60af49").lerp(Color("ffc83f"),plot.growth)

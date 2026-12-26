@@ -9,6 +9,8 @@ const ACTIONS := ["forage", "rest", "explore", "flee", "share"]
 const ROOTS := ["Aru", "Ila", "Kir", "Rav", "Nir", "Uma", "Dev", "Ama", "Vas", "Tar"]
 const ENDS := ["na", "vi", "ja", "ka", "in", "ti", "ya", "shi", "nu", "la"]
 
+var lineage = preload("res://sim/lineage.gd").new()
+var ecology = preload("res://sim/ecology.gd").new()
 var society = preload("res://sim/society.gd").new()
 var tradition = preload("res://sim/tradition.gd").new()
 var agents: Array = []
@@ -53,7 +55,9 @@ func setup(seed_value: int) -> void:
 	for i in 100:
 		agents.append(_birth(i))
 	society.setup(self)
+	ecology.setup(self, seed_value)
 	tradition.setup(self)
+	lineage.setup(self)
 	_log("100 lives begin on the island.")
 
 func _point() -> Vector2:
@@ -77,7 +81,7 @@ func _birth(i: int, prior: Dictionary = {}) -> Dictionary:
 		"karma": prior.get("karma", 0), "generosity": generosity, "boldness": boldness,
 		"memory": [], "thought": "", "action": "explore", "pos": pos,
 		"hp": 1.0, "age": 0.0, "lifespan": _rng.randf_range(120, 260),
-		"hunger": _rng.randf_range(0.05, 0.75), "food": 0, "known": [],
+		"hunger": _rng.randf_range(0.05, 0.75), "food": 0, "seed": false, "known": [],
 		"target": _point(), "facing": Vector2.DOWN, "next": 0.0, "until": 0.0,
 		"recipient": -1, "inside": false, "hot": false
 	}
@@ -95,6 +99,7 @@ func advance(delta: float) -> void:
 			flooding = surge
 			_log("Water surges in the pools." if flooding else "The flood subsides.")
 		_update_fires()
+		ecology.step(self)
 		if _ticks % 20 == 0:
 			for j in fruit.size():
 				if trees[j] not in _burned:
@@ -104,6 +109,7 @@ func advance(delta: float) -> void:
 		if _ticks % 10 == 0:
 			society.tick(self)
 			tradition.tick(self)
+			lineage.tick(self)
 
 func _update_fires() -> void:
 	var phase := _ticks % 400
@@ -197,6 +203,7 @@ func _live(a: Dictionary) -> void:
 		var child := _birth(a.id, a)
 		society.born(child,a)
 		tradition.born(child)
+		lineage.rebirth(self,a,child,cause)
 		agents[a.id] = child
 		rebirths += 1
 		_log("%s died of %s and began life %d." % [a.name, cause, child.life])
@@ -225,9 +232,9 @@ func _live(a: Dictionary) -> void:
 			a.food -= 1
 			a.karma += 1
 			a.generosity = minf(1.0, a.generosity + 0.025)
-			_remember(a, "I shared fruit with %s." % friend.name)
+			_remember(a, "I shared food with %s." % friend.name)
 			_remember(friend, "%s fed me." % a.name)
-			_log("%s offered fruit to %s." % [a.name, friend.name])
+			_log("%s offered food to %s." % [a.name, friend.name])
 			a.recipient = -1
 			a.next = 0.0
 			return
@@ -239,7 +246,7 @@ func _plan(a: Dictionary, distance: float) -> void:
 	var cost := INF
 	for j in trees.size():
 		var d := p.distance_to(trees[j])
-		if d < 13 and j not in a.known:
+		if d < 10.0 + 6.0 * a.genes.perception and j not in a.known:
 			a.known.append(j)
 			if a.known.size() == 1:
 				_remember(a, "I discovered a fruit tree.")
@@ -272,6 +279,8 @@ func _plan(a: Dictionary, distance: float) -> void:
 		var away := _nearest_pool(p).direction_to(p)
 		a.target = (p + (Vector2.RIGHT if away.is_zero_approx() else away) * 8).limit_length(47.0)
 		return
+	if ecology.plan(self, a, cost):
+		return
 	if a.action == "share" and a.food > 0:
 		a.recipient = _recipient(a)
 		if a.recipient >= 0:
@@ -281,7 +290,7 @@ func _plan(a: Dictionary, distance: float) -> void:
 		if cost < 2.0:
 			var count := mini(2 - a.food, fruit[best])
 			fruit[best] -= count
-			a.food += count
+			ecology.gather(self, a, count)
 			a.target = _point()
 		return
 	if p.distance_to(a.target) < 2.0:
@@ -306,6 +315,7 @@ func _log(message: String) -> void:
 		events.pop_back()
 
 func _remember(a: Dictionary, what: String) -> void:
+	lineage.capture(a,what)
 	a.memory.push_front(what)
 	if a.memory.size() > 4:
 		a.memory.pop_back()
@@ -316,7 +326,7 @@ func observations() -> Array:
 		var observation := {
 			"id": a.id, "life": a.life, "name": a.name, "action": a.action,
 			"hunger": snappedf(a.hunger, 0.01), "hp": snappedf(a.hp, 0.01),
-			"fruit_in_hand": a.food, "food_known": not a.known.is_empty(),
+			"food_in_hand": a.food, "has_seed": a.seed, "food_known": not a.known.is_empty(),
 			"danger_distance": snappedf(_danger(a.pos), 0.1), "flooding": flooding,
 			"fire_distance": null if fires.is_empty() else snappedf(a.pos.distance_to(_nearest_fire(a.pos)), 0.1),
 			"hunger_nearby": _recipient(a) >= 0, "karma": a.karma,
