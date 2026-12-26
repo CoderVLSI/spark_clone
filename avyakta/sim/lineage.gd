@@ -22,7 +22,7 @@ func _register(a: Dictionary, now: float) -> void:
 	a.bonds = {}
 	a.next_birth = now
 	var key := _key(a)
-	records[key] = {"name": a.name, "life": a.life, "born": now - a.age,
+	records[key] = {"name": a.name, "life": a.life, "tale": a.get("tale",-1), "born": now - a.age,
 		"genes": a.genes.duplicate(), "parents": [], "children": []}
 
 # This archive is held by the observer. Rebirth leaves the agent's own

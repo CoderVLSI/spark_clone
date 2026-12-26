@@ -59,6 +59,7 @@ func born(a: Dictionary) -> void:
 	# The initial story is an imagined beginning. No past teacher is remembered.
 	a.memory.clear()
 	a.tale = (a.id + a.life - 1) % TALES.size()
+	a.teacher_key = ""
 	a.teller = ""
 	a.heard_in = ""
 
@@ -96,6 +97,7 @@ func tick(world) -> void:
 		if teacher.is_empty():
 			world._remember(listener, "I imagined the beginning through %s." % TITLES[listener.tale])
 		else:
+			listener.teacher_key = "%d:%d"%[teacher.id,teacher.life]
 			listener.teller = teacher.name
 			listener.tale = teacher.tale
 			world._remember(listener, "%s told me of %s." % [teacher.name, TITLES[listener.tale]])

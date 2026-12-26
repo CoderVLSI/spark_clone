@@ -28,6 +28,16 @@ var message_until := 0
 var history_index := -1
 var details := Label.new()
 var logbook := false
+const Measure = preload("res://sim/measure.gd")
+var kin := preload("res://visuals/kinship.gd").new()
+var lab := preload("res://visuals/lab.gd").new()
+var home_world = null
+var home_history := []
+var history := []
+var pending_seed := 108
+var pending_arm := 1
+var speed_at_home := 1
+var stopped_at_home := false
 var marker := MeshInstance3D.new()
 
 
@@ -44,7 +54,8 @@ func _ready() -> void:
 	island.assemble(world)
 	island.sync(world,1.)
 	add_child(gemini)
-	gemini.decisions.connect(world.apply_decisions)
+	gemini.decisions.connect(_receive_decisions)
+	world.sampled.connect(_sample)
 	add_child(cam)
 	var ring := TorusMesh.new()
 	ring.inner_radius = .61
@@ -68,15 +79,25 @@ func _ready() -> void:
 	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	details.size = Vector2(432,0)
 	details.visible = false
-	panel(controls,Vector2(26,-65),16)
+	panel(controls,Vector2(26,-65),15)
 	controls.anchor_top = 1
 	controls.anchor_bottom = 1
-	controls.text = "WASD  Pan    Right drag  Orbit    Wheel  Zoom    Tab  Follow    I  Lives    M  Map    G  World    1–3  Views    Space  Pause    F  Speed    F5  Save    H  Hide    R  Replay"
+	controls.text = "L  Lab   K  Kinship   WASD  Pan   RMB  Orbit   Wheel  Zoom   Tab  Follow   I  Lives   M  Map   G  World   1–3  Views   Space  Pause   F  Speed   F5  Save   H  Hide   R  Replay"
 	hud.add_child(atlas)
 	atlas.world = world
 	atlas.visible = false
 	atlas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	atlas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud.add_child(lab)
+	lab.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lab.visible = false
+	hud.add_child(kin)
+	kin.visible = false
+	kin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	kin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lab.world = world
+	lab.samples = history
+	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	update_camera()
 	add_child(opening)
 	opening.finished.connect(end_opening)
@@ -108,6 +129,7 @@ func update_camera() -> void:
 	cam.look_at(focus)
 
 func _process(delta: float) -> void:
+	if kin.visible: return
 	var dt := minf(delta,.15)
 	if opening.running:
 		opening.advance(delta)
@@ -120,14 +142,17 @@ func _process(delta: float) -> void:
 		return
 	if not stopped:
 		world.advance(dt*speed)
-		if persistent and world.elapsed >= save_due:
+		if persistent and home_world == null and world.elapsed >= save_due:
 			save_now()
 		until_request -= dt
-		if until_request <= 0 and not capture:
+		if until_request <= 0 and not capture and home_world == null:
 			gemini.consider(world.observations())
 			until_request = 5
-		if not terrain.visible:
+		if not terrain.visible and not lab.visible:
 			island.sync(world,dt*speed)
+	if lab.visible:
+		lab.queue_redraw()
+		return
 	var move := Vector3(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),0,
 		float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
 	if terrain.visible:
@@ -145,7 +170,7 @@ func _process(delta: float) -> void:
 		focus = focus.limit_length(108)
 	update_camera()
 	var state := "Paused" if stopped else "%d×" % speed
-	top.text = "A V Y A K T A      /      %d lives      ·      %d %s      ·      %02d:%02d      %s      /      %s" % [world.agents.size(),world.rebirths,"rebirth" if world.rebirths == 1 else "rebirths",int(world.elapsed/60),int(world.elapsed)%60,state,gemini.status]
+	top.text = "A V Y A K T A      /      %d lives      ·      %d %s      ·      %02d:%02d      %s      /      %s" % [world.agents.size(),world.rebirths,"rebirth" if world.rebirths == 1 else "rebirths",int(world.elapsed/60),int(world.elapsed)%60,state,gemini.status if home_world == null else "Trial %d   ·   Seed %d"%[lab._arm(),world.research_seed]]
 	top.text += "   /   "+world.tradition.yuga
 	if Time.get_ticks_msec() < message_until:
 		top.text += "   ·   "+feedback
@@ -160,7 +185,8 @@ func _process(delta: float) -> void:
 			var page := "Current life" if history_index < 0 else "Earlier life %d / %d" % [history_index+1,a.life-1]
 			var detail: String = world.lineage.describe(a) if history_index < 0 else world.lineage.previous(a,history_index)
 			if history_index < 0:
-				detail += "\n\nMemories\n"+"\n".join(a.highlights.slice(0,6))
+				detail += "\n\n"+world.forecast.describe(a)+"\n"+world.forecast.summary()
+				detail += "\n\nMemories\n"+"\n".join(a.highlights.slice(0,5))
 			details.text = "%s    ·    [  ] Browse\n\n%s" % [page,detail]
 			details.size = Vector2(432,0)
 		info.text = "%s    /    Life %d    ·    %s\nHealth %d%%    Hunger %d%%    Karma %d" % [a.name,a.life,a.action.capitalize(),a.hp*100,a.hunger*100,a.karma]
@@ -215,13 +241,46 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_SPACE,KEY_ESCAPE]:
 			opening.stop()
 		return
+	if kin.visible:
+		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE,KEY_K]:
+			kin.visible = false
+			island.process_mode = Node.PROCESS_MODE_INHERIT
+		else:
+			kin.navigate(e)
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_K and not lab.visible:
+		if terrain.visible: toggle_world()
+		atlas.visible = false
+		hud.visible = true
+		kin.world = world
+		kin.trail.clear()
+		var resident: Dictionary = world.agents[maxi(0,selected)]
+		kin.open_record(world.lineage._key(resident),false)
+		kin.visible = true
+		island.process_mode = Node.PROCESS_MODE_DISABLED
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode == KEY_L or (e.keycode == KEY_ESCAPE and lab.visible):
+			show_lab(not lab.visible)
+			return
+		if lab.visible:
+			lab_input(e.keycode)
+			return
 		if e.keycode == KEY_F5:
 			save_now()
 			return
 		if e.keycode == KEY_G:
 			toggle_world()
 			return
+	if lab.visible:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			var canvas := lab.size
+			var k := minf(canvas.x/1440.,canvas.y/810.)
+			var pos: Vector2 = (e.position-(canvas-lab.PAGE*k)*.5)/k
+			for arm in 4:
+				if Rect2(947+(arm%2)*215,410+floori(arm/2.)*50,206,42).has_point(pos):
+					lab_input(KEY_1+arm)
+		return
 	if terrain.visible:
 		if e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_RIGHT:
 			terrain.azimuth -= e.relative.x*.005
@@ -290,6 +349,9 @@ func notify(message: String) -> void:
 	message_until = Time.get_ticks_msec()+3500
 
 func save_now() -> void:
+	if home_world != null:
+		notify("Experiments are temporary. Press L then E to export.")
+		return
 	save_due = world.elapsed+60
 	if persistent:
 		notify("Saved" if Archive.save(world) else "Save failed")
@@ -313,3 +375,104 @@ func toggle_world() -> void:
 	if not terrain.visible:
 		island.sync(world,1.)
 		view(1)
+
+func _receive_decisions(items: Array) -> void:
+	if home_world == null:
+		world.apply_decisions(items)
+
+func _sample() -> void:
+	history.append(Measure.sample(world))
+	if history.size() > 3600:
+		history.pop_front()
+
+func show_lab(on: bool) -> void:
+	hud.visible = true
+	atlas.visible = false
+	lab.visible = on
+	if on:
+		if terrain.visible:
+			toggle_world()
+		pending_seed = world.research_seed
+		pending_arm = lab._arm()
+		lab.message = "Home world   ·   Enter starts a separate offline experiment. Your world stays saved." if home_world == null else "Trial   ·   E exports the last 3,600 seconds. B restores home."
+		lab.queue_redraw()
+	else:
+		island.sync(world,1.)
+
+func lab_input(code: int) -> void:
+	match code:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_N:
+			if code == KEY_N:
+				pending_seed += 1
+			else:
+				pending_arm = code - KEY_1 + 1
+			lab.message = "Ready   ·   Seed %d   /   %s   ·   Enter starts a fresh trial and replaces any current trial." % [pending_seed,lab.ARMS[pending_arm-1]]
+		KEY_ENTER, KEY_KP_ENTER:
+			if home_world == null:
+				if persistent and not Archive.save(world):
+					lab.message = "Save failed. Home world unchanged."
+					return
+				home_world = world
+				home_history = history
+				speed_at_home = speed
+				stopped_at_home = stopped
+			var fresh := preload("res://sim/world.gd").new()
+			fresh.recall_sites = pending_arm in [2,4]
+			fresh.allow_sharing = pending_arm in [1,2]
+			fresh.setup(pending_seed)
+			fresh.sampled.connect(_sample)
+			swap_world(fresh,[])
+			stopped = false
+			speed = 4
+			lab.message = "Offline trial   ·   4× speed   ·   L to observe the island, E to export, B to return home."
+		KEY_B:
+			if home_world != null:
+				swap_world(home_world,home_history)
+				home_world = null
+				home_history = []
+				speed = speed_at_home
+				stopped = stopped_at_home
+				show_lab(true)
+				lab.message = "Home restored. Trials never change the home save."
+		KEY_SPACE, KEY_F:
+			if code == KEY_F: speed = 1 if speed == 16 else speed*4
+			else: stopped = not stopped
+			lab.message = ("Home" if home_world == null else "Trial")+"   ·   "+("Paused" if stopped else "%d× speed"%speed)
+		KEY_E:
+			var path := export_history()
+			lab.message = "Saved   ·   "+path if path else "No data yet, or the export folder was unavailable."
+	lab.queue_redraw()
+
+func swap_world(next, rows:Array) -> void:
+	kin.world = null
+	world = next
+	history = rows
+	atlas.world = world
+	lab.world = world
+	lab.samples = history
+	history_index = -1
+	remove_child(island)
+	island.queue_free()
+	island = preload("res://visuals/island.gd").new()
+	add_child(island)
+	island.assemble(world)
+	island.sync(world,1.)
+	view(1)
+
+func export_history() -> String:
+	if history.is_empty(): return ""
+	var dir := "user://research"
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir)) != OK:
+		return ""
+	var path := dir+"/%s-%d-%d-%d-%d.csv" % ["home" if home_world == null else "trial",world.research_seed,lab._arm(),int(Time.get_unix_time_from_system()),Time.get_ticks_usec()]
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	if not file: return ""
+	file.store_csv_line(["seed","recall","sharing"]+Measure.COLUMNS)
+	var prefix := PackedStringArray([str(world.research_seed),str(int(world.recall_sites)),str(int(world.allow_sharing))])
+	for item in history:
+		if not file.store_csv_line(prefix+Measure.row(item,Measure.COLUMNS)):
+			return ""
+	file.flush()
+	var ok := file.get_error() == OK
+	file.close()
+	return path if ok else ""

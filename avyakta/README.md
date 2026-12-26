@@ -1,14 +1,33 @@
-# Avyakta 0.2 · The living island
+# Avyakta 0.3 · The island observatory
 
 [Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-Windows-x64.zip) · [Regional map](references/bhuloka.png) · [Village](references/village.png) · [Opening](references/creation.png)
 
-![An inhabitant's memories and relationships in Godot](references/family.png)
+[Research methods and results](research/README.md) · [Life archive](references/kinship.png) · [Family](references/family.png)
+
+![The island observatory at 96 seconds in a baseline run](references/observatory.png)
 
 ## Start on Windows
 
 Extract the ZIP and run Avyakta.exe. The executable is unsigned and contains the game data, music and six English voice clips. It can run offline. The project uses Godot 4.7.2 with the OpenGL compatibility renderer. The Windows build was smoke-tested under Wine on Linux. Native Windows and RTX 5050 performance have not been measured.
 
 In the opening, a seeker asks how one light can appear in many lives. This is an original artistic interpretation drawing on Narayana traditions and Chidabhasa. The settlement simulation is an experiment with programmed rules. It cannot establish subjective consciousness.
+
+## Run an experiment
+
+Press **L**. The observatory tracks hunger, food transfers, causes of death and cultural transmission. Choose a condition with **1–4** or click it. Press **Enter** to save and freeze home, then start an offline trial with 100 residents. The default seed is 108. Trials use the same local decision rules as the command-line experiment.
+
+| Arm | Pass known tree locations to the next life | Allow food sharing |
+|---|---|---|
+| 1 · Home rules | No | Yes |
+| 2 | Yes | Yes |
+| 3 | No | No |
+| 4 | Yes | No |
+
+Use **L** to switch between the charts and the island. In the observatory, **N** increments the pending seed. **Enter** replaces any active trial. **B** returns to the frozen home world. **E** exports the last 3,600 one-second observations of the current session to the research folder inside the save directory. Trial worlds are temporary. Closing during a trial leaves the home save intact. The graph covers the last 180 seconds.
+
+To trace a story, select a resident with Tab and press **K**. Follow the storyteller back to an older life, then compare that path with the resident’s parents and previous incarnation. Click to follow a link. Backspace retraces your path. Tab switches residents. K or Escape resumes viewing the island.
+
+![The life archive shows the parents, previous life and storyteller of one resident](references/kinship.png)
 
 ## Controls
 
@@ -19,7 +38,9 @@ In the opening, a seeker asks how one light can appear in many lives. This is an
 | Mouse wheel / right drag / WASD | Zoom, orbit and pan |
 | 1 / 2 / 3 | Reset to island, overhead, sanctuary |
 | Click a resident or Tab | Follow a life, inspect hunger, health, family and stories |
-| I | Toggle life records |
+| I | Toggle life records and ten-second hunger forecasts |
+| K | Open the life archive and freeze time |
+| L | Open the observatory and trial controls |
 | [ / ] | Browse earlier lives and return to the current one |
 | M | View settlement territories, migration, language and wars |
 | G | Switch between the regional terrain and the home island |
@@ -28,7 +49,7 @@ In the opening, a seeker asks how one light can appear in many lives. This is an
 
 ## Persistence
 
-A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. To start over, close the game and move both bhuloka-v2.save and bhuloka-v2.save.bak from %APPDATA%\\Godot\\app_userdata\\Avyakta to another location. Saves are local and versioned.
+A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. To start over, close the game and move both bhuloka-v2.save and bhuloka-v2.save.bak from %APPDATA%\\Godot\\app_userdata\\Avyakta to another location. Version 0.3 reads 0.2 snapshots and resumes the world with fresh forecast histories. A legacy record may lack a storyteller link. Back up both files before upgrading if you want to return to the older version.
 
 ## What the simulation does
 

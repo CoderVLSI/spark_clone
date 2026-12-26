@@ -1,10 +1,10 @@
 extends RefCounted
 ## Versioned snapshots of plain simulation data. Never deserialize objects.
 const PATH := "user://bhuloka-v2.save"
-const VERSION := 2
+const VERSION := 3
 
 static func sections(w) -> Dictionary:
-	return {"world":w,"society":w.society,"ecology":w.ecology,"lineage":w.lineage,"tradition":w.tradition}
+	return {"world":w,"forecast":w.forecast,"society":w.society,"ecology":w.ecology,"lineage":w.lineage,"tradition":w.tradition}
 
 static func fields(part) -> Array:
 	var names := []
@@ -58,7 +58,21 @@ static func restore(w, path := PATH) -> bool:
 		if digest.finish() != check:
 			continue
 		var data = bytes_to_var(payload)
-		if not data is Dictionary or data.get("version") != VERSION:
+		if not data is Dictionary or data.get("version") not in [2,VERSION]:
+			continue
+		var legacy: bool = data.version == 2
+		if legacy and data.get("world") is Dictionary and data.get("lineage") is Dictionary:
+			var causes := {"age":0,"hunger":0,"fire":0,"flood":0,"war":0}
+			for life in data.lineage.get("records",{}).values():
+				if life.get("cause") in causes:
+					causes[life.cause] += 1
+			var shared := 0
+			for a in data.world.get("agents",[]):
+				shared += int(a.get("karma",0))
+			data.world.merge({"research_seed":108,"allow_sharing":true,"recall_sites":false,
+				"shares":shared,"recalled_births":0,"deaths":causes})
+			data.forecast = snapshot(w).forecast.duplicate(true)
+		if not data.has("world"):
 			continue
 		var parts := sections(w)
 		var valid := data.get("rng") is int and data.get("wildlife_rng") is int
@@ -75,6 +89,8 @@ static func restore(w, path := PATH) -> bool:
 					obj.get(name).assign(value)
 				else:
 					obj.set(name,value)
+		if legacy:
+			w.forecast.setup(w)
 		w._rng.state = data.rng
 		w.ecology._rng.state = data.wildlife_rng
 		return true

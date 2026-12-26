@@ -20,7 +20,31 @@ func _init() -> void:
 	file.close()
 	assert(Archive.restore(twin,path))
 	assert(twin.elapsed < w.elapsed)
+	# Recreate the previous on-disk schema, including the old life records.
+	var old := Archive.snapshot(w).duplicate(true)
+	old.version = 2
+	old.erase("forecast")
+	for field in ["research_seed","recall_sites","allow_sharing","deaths","recalled_births","shares"]:
+		old.world.erase(field)
+	for a in old.world.agents:
+		a.erase("teacher_key")
+	for record in old.lineage.records.values():
+		record.erase("teacher")
+		record.erase("tale")
+	var payload := var_to_bytes(old)
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(payload)
+	file = FileAccess.open(path,FileAccess.WRITE)
+	file.store_buffer(digest.finish())
+	file.store_buffer(payload)
+	file.close()
+	assert(Archive.restore(twin,path))
+	assert(twin.elapsed == w.elapsed and twin.deaths == w.deaths and twin.shares == w.shares)
+	assert(twin.forecast.scored == 0 and twin.forecast.lives.size() == 100)
+	twin.advance(11)
+	assert(twin.forecast.scored > 0)
 	for suffix in ["",".bak"]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path+suffix))
-	print("PASS save, deterministic resumption, backup recovery")
+	print("PASS save, deterministic resumption, backup recovery and v2 migration")
 	quit()

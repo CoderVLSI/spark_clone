@@ -2,6 +2,8 @@ extends RefCounted
 ## Seeded, fixed-step island ecology. Coordinates are (x, z) in metres.
 ## Rebirth and karma are simulation rules, not claims about consciousness.
 
+signal sampled
+
 const STEP := 0.1
 const FIRE_RADIUS := 2.4
 const SHRINE := Vector2(0, -8)
@@ -9,6 +11,7 @@ const ACTIONS := ["forage", "rest", "explore", "flee", "share"]
 const ROOTS := ["Aru", "Ila", "Kir", "Rav", "Nir", "Uma", "Dev", "Ama", "Vas", "Tar"]
 const ENDS := ["na", "vi", "ja", "ka", "in", "ti", "ya", "shi", "nu", "la"]
 
+var forecast = preload("res://sim/forecast.gd").new()
 var lineage = preload("res://sim/lineage.gd").new()
 var ecology = preload("res://sim/ecology.gd").new()
 var society = preload("res://sim/society.gd").new()
@@ -23,11 +26,19 @@ var events: Array[String] = []
 var flooding := false
 var elapsed := 0.0
 var rebirths := 0
+# Experimental controls survive setup so repeated runs use the same treatment.
+var research_seed := 108
+var recall_sites := false
+var allow_sharing := true
+var shares := 0
+var recalled_births := 0
+var deaths: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _carry := 0.0
 var _ticks := 0
 
 func setup(seed_value: int) -> void:
+	research_seed = seed_value
 	_rng.seed = seed_value
 	agents.clear()
 	events.clear()
@@ -40,6 +51,9 @@ func setup(seed_value: int) -> void:
 	elapsed = 0.0
 	_carry = 0.0
 	rebirths = 0
+	shares = 0
+	recalled_births = 0
+	deaths = {"age": 0, "hunger": 0, "fire": 0, "flood": 0, "war": 0}
 	flooding = false
 	while trees.size() < 16:
 		var site := _point()
@@ -58,6 +72,7 @@ func setup(seed_value: int) -> void:
 	ecology.setup(self, seed_value)
 	tradition.setup(self)
 	lineage.setup(self)
+	forecast.setup(self)
 	_log("100 lives begin on the island.")
 
 func _point() -> Vector2:
@@ -109,7 +124,14 @@ func advance(delta: float) -> void:
 		if _ticks % 10 == 0:
 			society.tick(self)
 			tradition.tick(self)
+			for a in agents:
+				var record: Dictionary = lineage.records[lineage._key(a)]
+				record.tale = a.tale
+				if not a.get("teacher_key","").is_empty():
+					record.teacher = a.teacher_key
 			lineage.tick(self)
+			forecast.tick(self)
+			sampled.emit()
 
 func _update_fires() -> void:
 	var phase := _ticks % 400
@@ -204,14 +226,24 @@ func _live(a: Dictionary) -> void:
 		society.born(child,a)
 		tradition.born(child)
 		lineage.rebirth(self,a,child,cause)
+		if recall_sites and not a.known.is_empty():
+			child.known = a.known.duplicate()
+			recalled_births += 1
 		agents[a.id] = child
 		rebirths += 1
+		deaths[cause] += 1
 		_log("%s died of %s and began life %d." % [a.name, cause, child.life])
 		return
 
 	if a.food > 0 and a.hunger > 0.48:
 		a.food -= 1
 		a.hunger = maxf(0.0, a.hunger - 0.55)
+	if not allow_sharing and a.action == "share":
+		a.action = "explore"
+		a.recipient = -1
+		a.thought = ""
+		a.until = 0.0
+		a.next = 0.0
 	if elapsed >= a.next:
 		a.next = elapsed + _rng.randf_range(0.7, 1.4)
 		_plan(a, distance)
@@ -229,6 +261,7 @@ func _live(a: Dictionary) -> void:
 		a.target = friend.pos
 		if a.food > 0 and p.distance_to(friend.pos) < 2.0 and friend.hunger >= 0.52:
 			friend.hunger -= 0.5
+			shares += 1
 			a.food -= 1
 			a.karma += 1
 			a.generosity = minf(1.0, a.generosity + 0.025)
@@ -271,7 +304,8 @@ func _plan(a: Dictionary, distance: float) -> void:
 			a.action = "forage"
 		elif a.hp < 0.8:
 			a.action = "rest"
-		elif a.food > 0 and _rng.randf() < a.generosity and _recipient(a) >= 0:
+		# Keep the RNG draw in both arms when no sharing opportunity exists.
+		elif a.food > 0 and _rng.randf() < a.generosity and allow_sharing and _recipient(a) >= 0:
 			a.action = "share"
 		else:
 			a.action = "explore"
@@ -342,6 +376,8 @@ func apply_decisions(items: Array) -> void:
 		if not item is Dictionary or not item.get("id") is int:
 			continue
 		if item.id < 0 or item.id >= agents.size() or item.get("action") not in ACTIONS:
+			continue
+		if item.action == "share" and not allow_sharing:
 			continue
 		var a: Dictionary = agents[item.id]
 		if item.get("life") != a.life or not item.get("thought") is String:
