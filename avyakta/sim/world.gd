@@ -1,0 +1,323 @@
+extends RefCounted
+## Seeded, fixed-step island ecology. Coordinates are (x, z) in metres.
+## Rebirth and karma are simulation rules, not claims about consciousness.
+
+const STEP := 0.1
+const FIRE_RADIUS := 2.4
+const SHRINE := Vector2(0, -8)
+const ACTIONS := ["forage", "rest", "explore", "flee", "share"]
+const ROOTS := ["Aru", "Ila", "Kir", "Rav", "Nir", "Uma", "Dev", "Ama", "Vas", "Tar"]
+const ENDS := ["na", "vi", "ja", "ka", "in", "ti", "ya", "shi", "nu", "la"]
+
+var agents: Array = []
+var trees: Array[Vector2] = []
+var fruit: Array[int] = []
+var hazards: Array[Vector2] = []
+var fires: Array[Vector2] = []
+var _burned := {} # Tree position to ignition tick, kept through the wet season.
+var events: Array[String] = []
+var flooding := false
+var elapsed := 0.0
+var rebirths := 0
+var _rng := RandomNumberGenerator.new()
+var _carry := 0.0
+var _ticks := 0
+
+func setup(seed_value: int) -> void:
+	_rng.seed = seed_value
+	agents.clear()
+	events.clear()
+	trees.clear()
+	fruit.clear()
+	fires.clear()
+	_burned.clear()
+	hazards.assign([Vector2(18, 12), Vector2(-21, 5), Vector2(4, -30)])
+	_ticks = 0
+	elapsed = 0.0
+	_carry = 0.0
+	rebirths = 0
+	flooding = false
+	while trees.size() < 16:
+		var site := _point()
+		if _danger(site) < 7 or site.length() > 43 or site.distance_to(SHRINE) < 15:
+			continue
+		var free := true
+		for tree in trees:
+			if site.distance_to(tree) < 10:
+				free = false
+		if free:
+			trees.append(site)
+			fruit.append(8)
+	for i in 100:
+		agents.append(_birth(i))
+	_log("100 lives begin on the island.")
+
+func _point() -> Vector2:
+	while true:
+		var p := Vector2.from_angle(_rng.randf() * TAU) * sqrt(_rng.randf()) * 47.0
+		if p.distance_to(SHRINE) > 10:
+			return p
+	return Vector2.ZERO
+
+func _birth(i: int, prior: Dictionary = {}) -> Dictionary:
+	var pos := _point()
+	while _danger(pos) < 5.0 or pos.distance_to(_nearest_fire(pos)) < 5.0:
+		pos = _point()
+	var generosity := _rng.randf()
+	var boldness := _rng.randf()
+	if not prior.is_empty():
+		generosity = lerpf(prior.generosity, generosity, 0.08)
+		boldness = lerpf(prior.boldness, boldness, 0.08)
+	return {
+		"id": i, "name": ROOTS[floori(i * 0.1)] + ENDS[i % 10], "life": prior.get("life", 0) + 1,
+		"karma": prior.get("karma", 0), "generosity": generosity, "boldness": boldness,
+		"memory": [], "thought": "", "action": "explore", "pos": pos,
+		"hp": 1.0, "age": 0.0, "lifespan": _rng.randf_range(120, 260),
+		"hunger": _rng.randf_range(0.05, 0.75), "food": 0, "known": [],
+		"target": _point(), "facing": Vector2.DOWN, "next": 0.0, "until": 0.0,
+		"recipient": -1, "inside": false, "hot": false
+	}
+
+func advance(delta: float) -> void:
+	if delta <= 0 or not is_finite(delta):
+		return
+	_carry += delta
+	while _carry + 1e-8 >= STEP:
+		_carry -= STEP
+		_ticks += 1
+		elapsed = _ticks * STEP
+		var surge := _ticks % 400 >= 320
+		if surge != flooding:
+			flooding = surge
+			_log("Water surges in the pools." if flooding else "The flood subsides.")
+		_update_fires()
+		if _ticks % 20 == 0:
+			for j in fruit.size():
+				if trees[j] not in _burned:
+					fruit[j] = mini(8, fruit[j] + 1)
+		for a in agents:
+			_live(a)
+
+func _update_fires() -> void:
+	var phase := _ticks % 400
+	if phase == 0:
+		_burned.clear()
+	if flooding:
+		if not fires.is_empty():
+			fires.clear()
+			_log("Floodwater extinguished the forest fire.")
+		return
+	while not fires.is_empty() and _ticks - _burned[fires[0]] >= 100:
+		fires.pop_front()
+	if phase < 150 or phase % 30 != 0:
+		return
+	var site := -1
+	if phase == 150:
+		site = _rng.randi_range(0, trees.size() - 1)
+		_log("A fruit tree caught fire.")
+	else:
+		var nearest := INF
+		for fire in fires:
+			for j in trees.size():
+				var distance := trees[j].distance_squared_to(fire)
+				if trees[j] not in _burned and distance < nearest:
+					nearest = distance
+					site = j
+	if site >= 0:
+		fires.append(trees[site])
+		_burned[trees[site]] = _ticks
+		fruit[site] = 0
+
+func _nearest_fire(p: Vector2) -> Vector2:
+	var nearest := Vector2.INF
+	for fire in fires:
+		if p.distance_squared_to(fire) < p.distance_squared_to(nearest):
+			nearest = fire
+	return nearest
+
+func _nearest_pool(p: Vector2) -> Vector2:
+	var closest := hazards[0]
+	for h in hazards:
+		if p.distance_squared_to(h) < p.distance_squared_to(closest):
+			closest = h
+	return closest
+
+func _danger(p: Vector2) -> float:
+	return p.distance_to(_nearest_pool(p))
+
+func _recipient(a: Dictionary) -> int:
+	var near := 100.0
+	var best := -1
+	var p: Vector2 = a.pos
+	for other in agents:
+		if other.id == a.id or other.hunger < 0.52:
+			continue
+		var d := p.distance_squared_to(other.pos)
+		if d < near:
+			best = other.id
+			near = d
+	return best
+
+func _live(a: Dictionary) -> void:
+	a.age += STEP
+	a.hunger = minf(1, a.hunger + STEP * (0.009 if a.action == "rest" else 0.015))
+	var p: Vector2 = a.pos
+	var distance := _danger(p)
+	var heat := p.distance_to(_nearest_fire(p))
+	if heat <= FIRE_RADIUS:
+		if not a.hot:
+			_remember(a, "Fire burned me near a fruit tree.")
+			a.next = 0.0
+			a.boldness *= 0.9
+		a.hp -= STEP * 1.2
+	elif distance < 4:
+		if not a.inside:
+			_remember(a, "The pool hurt me.")
+			a.boldness *= 0.9
+		a.hp -= STEP * (0.84 if flooding else 0.23)
+	elif a.action == "rest" and a.hunger < 0.75:
+		a.hp = minf(1, a.hp + STEP * 0.05)
+	a.inside = distance < 4
+	a.hot = heat <= FIRE_RADIUS
+	if a.hunger >= 1:
+		a.hp -= STEP * 0.065
+	if a.age >= a.lifespan or a.hp <= 0:
+		var cause := "age" if a.age >= a.lifespan else ("flood" if a.inside else "hunger")
+		if a.hot and a.hp <= 0:
+			cause = "fire"
+		var child := _birth(a.id, a)
+		agents[a.id] = child
+		rebirths += 1
+		_log("%s died of %s and began life %d." % [a.name, cause, child.life])
+		return
+
+	if a.food > 0 and a.hunger > 0.48:
+		a.food -= 1
+		a.hunger = maxf(0.0, a.hunger - 0.55)
+	if elapsed >= a.next:
+		a.next = elapsed + _rng.randf_range(0.7, 1.4)
+		_plan(a, distance)
+	if a.action == "rest":
+		return
+	if a.action == "share" and a.recipient >= 0:
+		var friend: Dictionary = agents[a.recipient]
+		a.target = friend.pos
+		if a.food > 0 and p.distance_to(friend.pos) < 2.0 and friend.hunger >= 0.52:
+			friend.hunger -= 0.5
+			a.food -= 1
+			a.karma += 1
+			a.generosity = minf(1.0, a.generosity + 0.025)
+			_remember(a, "I shared fruit with %s." % friend.name)
+			_remember(friend, "%s fed me." % a.name)
+			_log("%s offered fruit to %s." % [a.name, friend.name])
+			a.recipient = -1
+			a.next = 0.0
+			return
+	_move(a)
+
+func _plan(a: Dictionary, distance: float) -> void:
+	var p: Vector2 = a.pos
+	var best := -1
+	var cost := INF
+	for j in trees.size():
+		var d := p.distance_to(trees[j])
+		if d < 13 and j not in a.known:
+			a.known.append(j)
+			if a.known.size() == 1:
+				_remember(a, "I discovered a fruit tree.")
+		if j in a.known and fruit[j] > 0 and d < cost:
+			best = j
+			cost = d
+	var fire := _nearest_fire(p)
+	if p.distance_to(fire) < 4.5:
+		a.until = 0.0
+		a.thought = ""
+		a.action = "flee"
+		var escape := fire.direction_to(p)
+		a.target = (p + (Vector2.RIGHT if escape.is_zero_approx() else escape) * 8).limit_length(47.0)
+		return
+	if distance < 5.0 - a.boldness * 1.4 or a.hunger >= 0.92:
+		a.until = 0.0
+	if elapsed >= a.until:
+		a.thought = ""
+		if distance < 5.0 - a.boldness * 1.4:
+			a.action = "flee"
+		elif a.hunger >= 0.44:
+			a.action = "forage"
+		elif a.hp < 0.8:
+			a.action = "rest"
+		elif a.food > 0 and _rng.randf() < a.generosity and _recipient(a) >= 0:
+			a.action = "share"
+		else:
+			a.action = "explore"
+	if a.action == "flee":
+		var away := _nearest_pool(p).direction_to(p)
+		a.target = (p + (Vector2.RIGHT if away.is_zero_approx() else away) * 8).limit_length(47.0)
+		return
+	if a.action == "share" and a.food > 0:
+		a.recipient = _recipient(a)
+		if a.recipient >= 0:
+			return
+	if a.action == "forage" and best >= 0 and a.food < 2:
+		a.target = trees[best]
+		if cost < 2.0:
+			var count := mini(2 - a.food, fruit[best])
+			fruit[best] -= count
+			a.food += count
+			a.target = _point()
+		return
+	if p.distance_to(a.target) < 2.0:
+		a.target = _point()
+
+func _move(a: Dictionary) -> void:
+	var p: Vector2 = a.pos
+	var direction := p.direction_to(a.target)
+	# Slide around the sanctuary when the desired step would cross its base.
+	var radial := SHRINE.direction_to(p)
+	if p.distance_to(SHRINE) < 10 and radial.dot(direction) < 0:
+		var tangent := radial.orthogonal()
+		direction = tangent if tangent.dot(direction) >= 0 else -tangent
+	if not direction.is_zero_approx():
+		a.facing = direction
+	var speed := 4.6 if a.action == "flee" else 2.2
+	a.pos = (p + direction * STEP * speed).limit_length(47.9)
+
+func _log(message: String) -> void:
+	events.push_front(message)
+	if events.size() > 12:
+		events.pop_back()
+
+func _remember(a: Dictionary, what: String) -> void:
+	a.memory.push_front(what)
+	if a.memory.size() > 4:
+		a.memory.pop_back()
+
+func observations() -> Array:
+	var result := []
+	for a in agents:
+		result.append({
+			"id": a.id, "life": a.life, "name": a.name, "action": a.action,
+			"hunger": snappedf(a.hunger, 0.01), "hp": snappedf(a.hp, 0.01),
+			"fruit_in_hand": a.food, "food_known": not a.known.is_empty(),
+			"danger_distance": snappedf(_danger(a.pos), 0.1), "flooding": flooding,
+			"fire_distance": null if fires.is_empty() else snappedf(a.pos.distance_to(_nearest_fire(a.pos)), 0.1),
+			"hunger_nearby": _recipient(a) >= 0, "karma": a.karma,
+			"generosity": snappedf(a.generosity, 0.01), "memory": a.memory.duplicate()
+		})
+	return result
+
+func apply_decisions(items: Array) -> void:
+	for item in items:
+		if not item is Dictionary or not item.get("id") is int:
+			continue
+		if item.id < 0 or item.id >= agents.size() or item.get("action") not in ACTIONS:
+			continue
+		var a: Dictionary = agents[item.id]
+		if item.get("life") != a.life or not item.get("thought") is String:
+			continue
+		if item.action == "explore" and a.action != "explore":
+			a.target = _point()
+		a.action = item.action
+		a.thought = item.thought.left(180)
+		a.next = 0.0
+		a.until = elapsed + 10.0
