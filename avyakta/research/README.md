@@ -1,3 +1,11 @@
+# Avyakta 0.5 · The Māyāsura experiment
+
+[Read the study](maya05/README.md) · [Offline report](maya05/report.html) · [Protocol](MAYA_PROTOCOL.md) · [All decisions](maya05/data/choices.csv)
+
+The learner that compared recent and long-term forecasts adapted faster when the safer route changed. The mortality versus cargo difference disappeared when someone else could finish the duty, as the scoring rule predicts. This pilot measures the effect of making continuity useful to a task. It cannot identify fear or consciousness.
+
+---
+
 # Avyakta 0.4 · What can a resident infer about its own actions?
 
 **Residents distinguished several imposed movement changes. Online learning made that judgment less accurate than a frozen control.** In the six held-out worlds the full model had an agency Brier score of 0.03071. The model without motor attribution scored 0.25 because it always answered 0.5. The frozen model, which retained the authored motion rules and episodic retrieval but froze dynamics and motor updates, scored **0.02054**. Lower scores are better. The full minus frozen difference was +0.01017 [0.00826, 0.01160]. These results support the usefulness of movement cues in this simulator. They give no evidence that online motor learning was necessary.

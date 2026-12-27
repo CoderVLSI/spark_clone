@@ -1,6 +1,6 @@
-# Avyakta 0.4 · From the Source
+# Avyakta 0.5 · The Māyāsura experiment
 
-[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-0.4-Windows-x64.zip) · [Regional map](references/bhuloka.png) · [Village](references/village.png) · [Opening](references/creation.png)
+[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-0.5-Windows-x64.zip) · [Regional map](references/bhuloka.png) · [Village](references/village.png) · [Opening](references/creation.png)
 
 [Research methods and results](research/README.md) · [Life archive](references/kinship.png) · [Family](references/family.png)
 
@@ -11,6 +11,16 @@
 Extract the ZIP and run Avyakta.exe. The executable is unsigned and contains the game data, music and six English voice clips. It can run offline. The project uses Godot 4.7.2 with the OpenGL compatibility renderer. The Windows build was smoke-tested under Wine on Linux. Native Windows and RTX 5050 performance have not been measured.
 
 In the opening, a seeker asks how one light can appear in many lives. This is an original artistic interpretation drawing on Narayana traditions and Chidabhasa. The settlement simulation is an experiment with programmed rules. It cannot establish subjective consciousness.
+
+## Try the Māyāsura experiment
+
+After the opening, press **Y** from your avatar, witness view or the observatory. This pauses the island and opens a separate offline experiment inspired by the two generations in the Yoga Vāsiṣṭha. Two carriers attempt a delivery each round. Three models decide which route to take. Watch how quickly their estimates change when the safer route switches after round 12.
+
+![The three models at round 19 in the in-game experiment](references/maya.png)
+
+Try seed 108. At round 19 pause with **Space**. Press **X** to replay the same events with cargo losses instead of deaths. Press **H** to let a different person finish the duty, then try **X** again. Check which route each model picks. The risk chart tracks delivery failures and the Keep rows track availability of the same carrier.
+
+Use **← / →** to step, **R** to replay, **N** for a new seed, **F** for speed and **E** to export both decision rules into the local research folder. Press **Y** or **Escape** to resume the previous view. [Read the pilot results and limitations](research/maya05/README.md).
 
 ## Manifest at the sanctuary
 

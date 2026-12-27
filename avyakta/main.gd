@@ -30,6 +30,7 @@ var details := Label.new()
 var logbook := false
 const Measure = preload("res://sim/measure.gd")
 var kin := preload("res://visuals/kinship.gd").new()
+var maya := preload("res://visuals/maya.gd").new()
 var lab := preload("res://visuals/lab.gd").new()
 var home_world = null
 var home_history := []
@@ -85,7 +86,7 @@ func _ready() -> void:
 	panel(controls,Vector2(26,-65),15)
 	controls.anchor_top = 1
 	controls.anchor_bottom = 1
-	controls.text = "P  Avatar    L  Lab    K  Kinship    WASD  Pan    RMB  Orbit    Tab  Follow    I  Lives    M  Map    G  World    Space  Pause    F  Speed    F5  Save    H  Hide    R  Replay"
+	controls.text = "P  Avatar    Y  Māyāsura    L  Lab    K  Kinship    WASD  Pan    RMB  Orbit    Tab  Follow    I  Lives    M  Map    G  World    Space  Pause    F  Speed    F5  Save    H  Hide    R  Replay"
 	hud.add_child(atlas)
 	atlas.world = world
 	atlas.visible = false
@@ -105,6 +106,10 @@ func _ready() -> void:
 	add_child(opening)
 	opening.finished.connect(end_opening)
 	pilgrim.setup(self)
+	hud.add_child(maya)
+	maya.visible = false
+	maya.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	maya.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if persistent and world.avatar.active:
 		manifest()
 	elif persistent and world.elapsed == 0:
@@ -136,6 +141,9 @@ func update_camera() -> void:
 	cam.look_at(focus)
 
 func _process(delta: float) -> void:
+	if maya.visible:
+		maya.advance(delta)
+		return
 	if kin.visible: return
 	var dt := minf(delta,.15)
 	if opening.running:
@@ -273,6 +281,12 @@ func withdraw() -> void:
 	view(0)
 
 func _unhandled_input(e: InputEvent) -> void:
+	if maya.visible:
+		maya.handle(self,e)
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_Y and not opening.running and not kin.visible:
+		maya.open(self)
+		return
 	if opening.running:
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_SPACE,KEY_ESCAPE]:
 			opening.stop()
@@ -435,7 +449,7 @@ func toggle_world() -> void:
 		view(1)
 
 func _receive_decisions(items: Array) -> void:
-	if home_world == null:
+	if home_world == null and not maya.visible:
 		world.apply_decisions(items)
 
 func _sample() -> void:
@@ -453,7 +467,7 @@ func show_lab(on: bool) -> void:
 		lab.inspecting = false
 		pending_seed = world.research_seed
 		pending_arm = lab._arm()
-		lab.message = "Home world   ·   Enter starts a scripted trial. C starts a cognition trial. Your home stays saved." if home_world == null else "Trial   ·   E exports the last 3,600 seconds. B restores home."
+		lab.message = "Home world   ·   Enter for scripted trials, C for cognition or Y for the Māyāsura experiment." if home_world == null else "Trial   ·   E exports the last 3,600 seconds. B restores home."
 		lab.queue_redraw()
 	else:
 		island.sync(world,1.)
