@@ -1,4 +1,33 @@
-# Can memory across lives or food sharing reduce hunger?
+# Avyakta 0.4 · What can a resident infer about its own actions?
+
+**Residents distinguished several imposed movement changes. Online learning made that judgment less accurate than a frozen control.** In the six held-out worlds the full model had an agency Brier score of 0.03071. The model without motor attribution scored 0.25 because it always answered 0.5. The frozen model, which retained the authored motion rules and episodic retrieval but froze dynamics and motor updates, scored **0.02054**. Lower scores are better. The full minus frozen difference was +0.01017 [0.00826, 0.01160]. These results support the usefulness of movement cues in this simulator. They give no evidence that online motor learning was necessary.
+
+[Locked protocol](PROTOCOL.md) · [Methods and replication](study04/METHODS.md) · [Baseline replay](study04/baseline/README.md) · [Results by panel](study04/summary.md) · [Seed-level comparisons](study04/differences.csv) · [All estimates](study04/effects.csv)
+
+We ran **72 worlds** of 100 resident slots for 60 seconds each, with nine conditions per seed. Two development seeds remained in the original environment. Six held-out seeds encountered relocated fruit trees, a lower fruit capacity and a changed hazard schedule after 30 seconds in the policy study. The separate transfer experiment kept the environment stationary. All planned pairs completed. Across the adaptive worlds, 206,548 decision windows qualified for prediction scoring. Seed blocks are the independent units.
+
+| Registered contrast on held-out seeds | Difference | 95% bootstrap interval | Reading |
+|---|---:|---:|---|
+| Full minus no self-model, agency Brier error | −0.21929 | [−0.22152, −0.21712] | Better than constant uncertainty |
+| Full minus no episodes, post-shift hunger | +0.00016 | [−0.00380, +0.00325] | No clear hunger benefit |
+| Accurate minus shuffled recall, first meal time | −0.020 s | [−0.838, +0.710] s | No clear speed benefit |
+
+### What the controls reveal
+
+- **Attribution.** The full model scored 94.68% accuracy with half credit for ties. It gave ambiguous probabilities on 17.38% of completed windows and claimed self-agency on 0.017% of blocked or replaced commands. Delayed commands were excluded from binary scoring. A stronger descriptive reference than 0.5 is a constant 7/9 execution probability after excluding delays, with expected Brier error about 0.173 under the assignment probabilities. Sideways drift is easy to distinguish from intended motion here. More realistic perturbations could produce different results.
+- **Generalization.** Mean post-shift hunger was 0.25516 for the full model and 0.28726 for scripted behavior. The policies differ in sensor access, cadence, action resolution and exposure to interventions. This contrast cannot isolate self-modeling. Mean hunger rose by 0.03344 from the first to last ten seconds after the shift in the full model. The frozen model also had lower one-step hunger MAE (0.00892 versus 0.01196). A later study should test whether residual updates respond too strongly to externally disrupted actions.
+- **Recall.** Accurate, shuffled and absent location lists produced mean first-meal times of 9.11, 9.13 and 9.12 seconds. Mean paths were 20.17, 20.24 and 20.19 m. The proportions fed within 15 seconds averaged 62.0%, 64.3% and 62.5% across seeds. The two development seeds favored shuffled lists on meal time. The held-out data were inconclusive.
+- **Cost.** Mean elapsed milliseconds per simulated second were 256 for the full model and 56 for scripted behavior on the held-out runs. Concurrent CPU jobs, fixed arm order and the small sample limit performance comparisons. [Condition means](study04/means.csv) include all measured errors and timing. Raw tables are in [development](study04/dev/worlds.csv), [held-out part one](study04/held1/worlds.csv) and [held-out part two](study04/held2/worlds.csv).
+
+### Scope and verification
+
+The model makes bounded decisions with authored goals, observes outcomes and estimates motion attribution. The player is a separate human-controlled character. No LLM was invoked for these studies. Verbal self-reports were not a measured outcome. The functional analogies to antaḥkaraṇa cannot establish subjective experience, suffering, cidābhāsa or Brahman.
+
+Godot 4.7.2 passed 23 headless suites and Python passed eight tests. A Linux OpenGL integration run exercised avatar manifestation, flight, witness return and the cognition inspector. The unsigned Windows x64 executable launched and loaded the first voice clip under Wine with dummy audio. Native Windows gameplay, physical audio, a live Gemini call and RTX 5050 performance remain untested.
+
+---
+
+# Avyakta 0.3 · Can memory across lives or food sharing reduce hunger?
 
 Avyakta 0.3 · Exploratory simulation study · [Pilot charts](pilot/report.html) · [Full-cycle charts](long/report.html)
 

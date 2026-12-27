@@ -38,6 +38,9 @@ var pending_seed := 108
 var pending_arm := 1
 var speed_at_home := 1
 var stopped_at_home := false
+var pilgrim := preload("res://visuals/pilgrim.gd").new()
+var observer_speed := 1
+var first_manifestation := false
 var marker := MeshInstance3D.new()
 
 
@@ -82,7 +85,7 @@ func _ready() -> void:
 	panel(controls,Vector2(26,-65),15)
 	controls.anchor_top = 1
 	controls.anchor_bottom = 1
-	controls.text = "L  Lab   K  Kinship   WASD  Pan   RMB  Orbit   Wheel  Zoom   Tab  Follow   I  Lives   M  Map   G  World   1–3  Views   Space  Pause   F  Speed   F5  Save   H  Hide   R  Replay"
+	controls.text = "P  Avatar    L  Lab    K  Kinship    WASD  Pan    RMB  Orbit    Tab  Follow    I  Lives    M  Map    G  World    Space  Pause    F  Speed    F5  Save    H  Hide    R  Replay"
 	hud.add_child(atlas)
 	atlas.world = world
 	atlas.visible = false
@@ -101,7 +104,11 @@ func _ready() -> void:
 	update_camera()
 	add_child(opening)
 	opening.finished.connect(end_opening)
-	if persistent and world.elapsed == 0:
+	pilgrim.setup(self)
+	if persistent and world.avatar.active:
+		manifest()
+	elif persistent and world.elapsed == 0:
+		first_manifestation = true
 		start_opening()
 	if capture:
 		screenshots()
@@ -145,11 +152,14 @@ func _process(delta: float) -> void:
 		if persistent and home_world == null and world.elapsed >= save_due:
 			save_now()
 		until_request -= dt
-		if until_request <= 0 and not capture and home_world == null:
+		if until_request <= 0 and not capture and home_world == null and not lab.visible:
 			gemini.consider(world.observations())
 			until_request = 5
 		if not terrain.visible and not lab.visible:
 			island.sync(world,dt*speed)
+	if world.avatar.active:
+		pilgrim.update(self,0. if stopped else dt)
+		return
 	if lab.visible:
 		lab.queue_redraw()
 		return
@@ -236,10 +246,58 @@ func end_opening() -> void:
 	view(0)
 	hud.visible = true
 
+	if first_manifestation:
+		first_manifestation = false
+		manifest()
+
+func manifest() -> void:
+	if home_world != null:
+		notify("Return home with L then B to manifest.")
+		return
+	observer_speed = speed
+	speed = 1
+	selected = -1
+	atlas.visible = false
+	hud.visible = true
+	for item in [controls,top,details,info,marker]:
+		item.visible = false
+	world.avatar.active = true
+	pilgrim.enter(self)
+
+func withdraw() -> void:
+	pilgrim.leave(self)
+	world.avatar.active = false
+	speed = observer_speed
+	controls.visible = true
+	top.visible = true
+	view(0)
+
 func _unhandled_input(e: InputEvent) -> void:
 	if opening.running:
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_SPACE,KEY_ESCAPE]:
 			opening.stop()
+		return
+	if world.avatar.active:
+		if e is InputEventKey and e.pressed and not e.echo:
+			match e.keycode:
+				KEY_P,KEY_ESCAPE:
+					withdraw()
+					return
+				KEY_L:
+					withdraw()
+					show_lab(true)
+					return
+				KEY_SPACE:
+					stopped = not stopped
+					return
+				KEY_F5:
+					save_now()
+					pilgrim.display.tell(feedback)
+					return
+		pilgrim.handle(self,e)
+		return
+	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_P and not lab.visible and not kin.visible:
+		manifest()
 		return
 	if kin.visible:
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_ESCAPE,KEY_K]:
@@ -392,22 +450,32 @@ func show_lab(on: bool) -> void:
 	if on:
 		if terrain.visible:
 			toggle_world()
+		lab.inspecting = false
 		pending_seed = world.research_seed
 		pending_arm = lab._arm()
-		lab.message = "Home world   ·   Enter starts a separate offline experiment. Your world stays saved." if home_world == null else "Trial   ·   E exports the last 3,600 seconds. B restores home."
+		lab.message = "Home world   ·   Enter starts a scripted trial. C starts a cognition trial. Your home stays saved." if home_world == null else "Trial   ·   E exports the last 3,600 seconds. B restores home."
 		lab.queue_redraw()
 	else:
 		island.sync(world,1.)
 
 func lab_input(code: int) -> void:
+	if lab.inspecting and code not in [KEY_J,KEY_LEFT,KEY_RIGHT,KEY_TAB,KEY_SPACE,KEY_F,KEY_B]:
+		return
 	match code:
+		KEY_J:
+			if world.trial.policy=="scripted":
+				lab.message = "Press C to begin a new offline cognition trial with 100 adaptive residents."
+			else:
+				lab.inspecting = not lab.inspecting
+		KEY_TAB, KEY_RIGHT, KEY_LEFT:
+			lab.resident = posmod(lab.resident+(-1 if code==KEY_LEFT else 1),world.agents.size())
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_N:
 			if code == KEY_N:
 				pending_seed += 1
 			else:
 				pending_arm = code - KEY_1 + 1
 			lab.message = "Ready   ·   Seed %d   /   %s   ·   Enter starts a fresh trial and replaces any current trial." % [pending_seed,lab.ARMS[pending_arm-1]]
-		KEY_ENTER, KEY_KP_ENTER:
+		KEY_ENTER, KEY_KP_ENTER, KEY_C:
 			if home_world == null:
 				if persistent and not Archive.save(world):
 					lab.message = "Save failed. Home world unchanged."
@@ -417,14 +485,19 @@ func lab_input(code: int) -> void:
 				speed_at_home = speed
 				stopped_at_home = stopped
 			var fresh := preload("res://sim/world.gd").new()
-			fresh.recall_sites = pending_arm in [2,4]
-			fresh.allow_sharing = pending_arm in [1,2]
+			fresh.recall_sites = code!=KEY_C and pending_arm in [2,4]
+			fresh.allow_sharing = code==KEY_C or pending_arm in [1,2]
 			fresh.setup(pending_seed)
+			lab.inspecting = code==KEY_C
+			if lab.inspecting:
+				fresh.configure("adaptive",0,true)
 			fresh.sampled.connect(_sample)
 			swap_world(fresh,[])
 			stopped = false
-			speed = 4
+			speed = 1 if lab.inspecting else 4
 			lab.message = "Offline trial   ·   4× speed   ·   L to observe the island, E to export, B to return home."
+			if lab.inspecting:
+				lab.message = "Adaptive trial   ·   J shows simulated internal states. B returns home."
 		KEY_B:
 			if home_world != null:
 				swap_world(home_world,home_history)
@@ -464,7 +537,7 @@ func export_history() -> String:
 	var dir := "user://research"
 	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir)) != OK:
 		return ""
-	var path := dir+"/%s-%d-%d-%d-%d.csv" % ["home" if home_world == null else "trial",world.research_seed,lab._arm(),int(Time.get_unix_time_from_system()),Time.get_ticks_usec()]
+	var path := dir+"/%s-%d-%d-%d-%d.csv" % ["home" if home_world == null else world.trial.policy,world.research_seed,lab._arm(),int(Time.get_unix_time_from_system()),Time.get_ticks_usec()]
 	var file := FileAccess.open(path,FileAccess.WRITE)
 	if not file: return ""
 	file.store_csv_line(["seed","recall","sharing"]+Measure.COLUMNS)

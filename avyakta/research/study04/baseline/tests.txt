@@ -1,0 +1,17 @@
+PASS save, deterministic resumption, backup recovery and v2 migration
+PASS atlas, settlements, age-specific creation stories
+PASS paired controls, null effects, condition isolation and event accounting
+PASS ecology
+PASS fire spread, memory, escape, death, burnout, flood and regrowth.
+PASS prospective hunger forecasts, per-life learning and censoring
+Gemini offline tests passed
+PASS integrated simulation, AI signal, camera, flood, rebirth and pause
+PASS kinship, teaching, previous lives and navigation
+PASS observatory arms, 180-second plot, zero and single samples, read-only display
+PASS lineage
+PASS six cues, subtitles, reveal, handoff, replay and skip
+PASS society at 108s: [44, 2, 4, 2]
+PASS 16km terrain, skeletons, farm, deer, observer
+PASS tradition
+PASS controlled trials, CSV, frozen home, next seed, restore.
+PASS world. 149 rebirths. ["Ilana moved to Amara.", "Umashi died of war and began life 3.", "Amaja and Tarna welcomed Umashi."]

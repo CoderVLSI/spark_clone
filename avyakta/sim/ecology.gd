@@ -173,3 +173,39 @@ func plan(world, a: Dictionary, tree_distance: float) -> bool:
 	if a.hunger < 0.68 and _farm(world, a):
 		return true
 	return a.action == "forage" and a.food == 0 and _hunt(world, a, tree_distance)
+
+# Resolve only the local candidate that was selected. No remote retargeting.
+func attempt(w,a:Dictionary) -> bool:
+	if a.action=="hunt":
+		if living<=REFUGE or a.food>=2: return false
+		for deer in animals:
+			if deer.alive and deer.pos.distance_to(a.target)<=1.6 and deer.pos.distance_to(a.pos)<=2.2 and w.elapsed-deer.born_at>=8:
+				deer.alive = false
+				deer.due = w.elapsed+_rng.randf_range(12,23)
+				hunts += 1
+				living -= 1
+				a.food = 2
+				w.society.discover(w,a,"Tracking")
+				w.society.discover(w,a,"Hunting")
+				w._remember(a,"I hunted a deer for food.")
+				return true
+		return false
+	for plot in plots:
+		if plot.pos!=a.target or plot.pos.distance_to(a.pos)>1.8: continue
+		if a.action=="plant" and not plot.planted and a.seed:
+			a.seed = false
+			plot.planted = true
+			plot.growth = 0.
+			w.society.discover(w,a,"Sowing")
+			w._remember(a,"I sowed seed near home.")
+			return true
+		if a.action=="harvest" and plot.planted and plot.growth>=1 and a.food<2:
+			plot.planted = false
+			plot.growth = 0.
+			a.food = 2
+			a.seed = true
+			harvests += 1
+			w.society.discover(w,a,"Agriculture")
+			w._remember(a,"I harvested grain and kept seed.")
+			return true
+	return false

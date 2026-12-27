@@ -1,6 +1,8 @@
 extends Control
 ## Read-only view of the trial. No clock, sampling, or random calls live here.
 var world
+var inspecting := false
+var resident := 0
 var samples: Array = []
 var message: String = ""
 
@@ -109,7 +111,7 @@ func _deaths(latest: Dictionary) -> void:
 
 func _conditions(latest: Dictionary) -> void:
 	_rule(351,947,1368)
-	_write(947,390,"Experimental arm",22)
+	_write(947,390,"Experimental arm" if world.trial.policy=="scripted" else "Adaptive trial",22)
 	_write(1200,389,"Active   %d" % _arm(),16,GOLD,168,HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in 4:
 		var x := 947+(i%2)*215
@@ -152,6 +154,9 @@ func _draw() -> void:
 	draw_set_transform((canvas-PAGE*k)*.5,0,Vector2.ONE*k)
 	draw_rect(Rect2(32,24,1376,762),NIGHT)
 	draw_rect(Rect2(32,24,1376,762),Color("977c53"),false,1)
+	if inspecting:
+		_inner()
+		return
 	var center := Vector2(96,75)
 	draw_circle(center,30,Color(GOLD,.08))
 	for i in 3:
@@ -183,3 +188,57 @@ func _draw() -> void:
 	_key(285,762,"Space","Pause")
 	_key(610,762,"F","Speed")
 	_key(810,762,"E","Export")
+	_key(1100,722,"C","New cognition trial")
+	_key(1100,762,"J","Inspect cognition")
+
+func _inner() -> void:
+	var a: Dictionary = world.agents[resident]
+	var mind: Dictionary = world.trial.minds.get(resident,{})
+	var order: Dictionary = world.trial.orders.get(resident,{})
+	_write(77,70,"A V Y A K T A     /     A N T A Ḥ K A R A Ṇ A",16,GOLD)
+	_write(77,116,"%s     ·     Life %d"%[a.name,a.life],32)
+	_write(680,75,"Simulated internal states",21,AQUA)
+	_write(680,111,"Seed %d    ·    %.1f s    ·    Resident %d of 100"%[world.research_seed,world.elapsed,resident+1],18,MUTED)
+	_rule(145)
+	_write(78,190,"Attention and intention",24)
+	_write(787,190,"Motor attribution",24)
+	draw_line(Vector2(743,170),Vector2(743,406),RULE)
+	if mind.is_empty() or order.is_empty():
+		_write(78,249,"Awaiting the first decision of this life",18,MUTED)
+	else:
+		var p: Dictionary = order.prediction
+		_write(78,232,"Attention    /    "+mind.attention,20,AQUA)
+		_write(78,269,"Issued    /    %s      ·      Confidence   %.0f%%"%[order.issued,order.confidence*100],18)
+		_write(78,313,"Forecast for t = %.1f s     ·     Risk of hunger ≥60%%    %.1f%%"%[order.time+1,100*p.risk],17,GOLD)
+		_write(78,350,"Hunger %.1f%%     Health %.1f%%     Food %.2f"%[100*p.hunger,100*p.hp,p.food],17)
+		_write(78,386,"Predicted position    (%.1f, %.1f) m"%[p.pos.x,p.pos.y],17,MUTED)
+		if mind.has("last_issued"):
+			_write(787,233,"Last completed command    /    "+mind.last_issued,18)
+			_write(787,276,"Self   %.0f%%"%[100*mind.agency],23,AQUA)
+			_write(1115,276,"External   %.0f%%"%[100-100*mind.agency],23,CORAL)
+			draw_rect(Rect2(787,296,554,10),CORAL)
+			draw_rect(Rect2(787,296,554*mind.agency,10),AQUA)
+			_write(787,351,"Hunger relief    /    "+mind.get("relief","none"),17)
+			_write(787,385,"Estimates come from local feedback.",16,MUTED)
+		else:
+			_write(787,250,"Awaiting the first outcome",18,MUTED)
+	_rule(420)
+	_write(78,464,"Episodic memory",23)
+	_write(395,461,"Newest first     ·     This life only     ·     Up to 12 episodes",17,MUTED)
+	var fields := ["Time","Issued","Evidence","Predicted hunger","Observed hunger","Self"]
+	for i in fields.size():
+		_write([78,213,428,686,954,1205][i],505,fields[i],16,GOLD)
+	var episodes: Array = mind.get("episodes",[])
+	for i in mini(4,episodes.size()):
+		var item: Dictionary = episodes[i]
+		var y := 541+31*i
+		_write(78,y,"%.1f s"%item.time,17)
+		_write(213,y,item.issued,17,AQUA)
+		_write(428,y,item.source,17)
+		_write(686,y,"%.1f%%"%(item.expected.hunger*100),17)
+		_write(954,y,"%.1f%%"%(item.actual.hunger*100),17)
+		_write(1205,y,"%.0f%%"%(item.agency*100),17)
+	draw_rect(Rect2(65,656,1309,51),PANEL)
+	_write(81,688,"External observer    /    10-second hunger forecast",17,GOLD)
+	_write(586,688,world.forecast.describe(a).split("\n")[0],17)
+	_write(78,752,"← / →   Resident       Space   Pause       F   Speed       J   Charts       L   Island       B   Return home",18,INK)

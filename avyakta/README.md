@@ -1,10 +1,10 @@
-# Avyakta 0.3 · The island observatory
+# Avyakta 0.4 · From the Source
 
-[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-Windows-x64.zip) · [Regional map](references/bhuloka.png) · [Village](references/village.png) · [Opening](references/creation.png)
+[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-0.4-Windows-x64.zip) · [Regional map](references/bhuloka.png) · [Village](references/village.png) · [Opening](references/creation.png)
 
 [Research methods and results](research/README.md) · [Life archive](references/kinship.png) · [Family](references/family.png)
 
-![The island observatory at 96 seconds in a baseline run](references/observatory.png)
+![The player's avatar at the sanctuary](references/embodied.png)
 
 ## Start on Windows
 
@@ -12,7 +12,33 @@ Extract the ZIP and run Avyakta.exe. The executable is unsigned and contains the
 
 In the opening, a seeker asks how one light can appear in many lives. This is an original artistic interpretation drawing on Narayana traditions and Chidabhasa. The settlement simulation is an experiment with programmed rules. It cannot establish subjective consciousness.
 
-## Run an experiment
+## Manifest at the sanctuary
+
+A new game begins with the creation sequence. Press Space to skip it. You appear in a separate body at the sanctuary. A world resumed from 0.3 opens in witness view. Press **P** to enter your body or leave it. The avatar is a fictional expression of the Source. The simulation tracks its position, health, hunger, fruit, lives and gifts independently of the 100 resident slots.
+
+| In your body | Effect |
+|---|---|
+| WASD / Shift / Mouse | Walk, run and look around |
+| V | Switch between first and third person |
+| E / Q | Pick fruit within 3 m of a tree and eat from your inventory |
+| T | Hear the nearest resident's written creation story within 4 m |
+| F | Give one fruit to a nearby hungry resident who can remember the gift |
+| G | Fly over the 16 × 16 km region in subtle form. E and Q change altitude. G returns to the island |
+| Space / H / F5 | Pause, hide the interface and save |
+| P or Escape | Return to witness view and release the mouse |
+| L | Leave your body and open the observatory |
+
+Gold dots mark trees with fruit. Fire, deep water, floods and starvation damage the body. When it dies you reappear by the sanctuary, keeping the gift count and losing carried fruit. Witness view and flight suspend your body's needs while island life continues. Flight is a survey of regional terrain. Walking and interactions take place on the home island.
+
+## Inspect simulated cognition
+
+Press **L**, then **C** to start a fresh offline trial. Use the left and right arrows to visit residents. **J** switches between the cognition screen and charts, **L** shows the island, and **B** in the lab returns home. Press **Space** to freeze a decision for inspection. The home world keeps its scripted rules. You cannot enter trials as a player.
+
+The adaptive resident predicts one second ahead and estimates how well movement matches its command. The external observer below it predicts a different outcome over ten seconds. Accuracy can be checked against the simulator's independently assigned interventions. See the [study design](research/PROTOCOL.md) and [results](research/study04/summary.md).
+
+![One resident's simulated attention, motor attribution, episodes and external forecast](references/cognition.png)
+
+## Run a scripted experiment
 
 Press **L**. The observatory tracks hunger, food transfers, causes of death and cultural transmission. Choose a condition with **1–4** or click it. Press **Enter** to save and freeze home, then start an offline trial with 100 residents. The default seed is 108. Trials use the same local decision rules as the command-line experiment.
 
@@ -29,10 +55,11 @@ To trace a story, select a resident with Tab and press **K**. Follow the storyte
 
 ![The life archive shows the parents, previous life and storyteller of one resident](references/kinship.png)
 
-## Controls
+## Witness controls
 
 | Key | Effect |
 |---|---|
+| P | Manifest or return to witness view |
 | Space or Escape in the opening | Skip |
 | R | Replay creation without advancing the simulation |
 | Mouse wheel / right drag / WASD | Zoom, orbit and pan |
@@ -49,7 +76,7 @@ To trace a story, select a resident with Tab and press **K**. Follow the storyte
 
 ## Persistence
 
-A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. To start over, close the game and move both bhuloka-v2.save and bhuloka-v2.save.bak from %APPDATA%\\Godot\\app_userdata\\Avyakta to another location. Version 0.3 reads 0.2 snapshots and resumes the world with fresh forecast histories. A legacy record may lack a storyteller link. Back up both files before upgrading if you want to return to the older version.
+A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. Version 0.4 writes bhuloka-v4.save and bhuloka-v4.save.bak in %APPDATA%\Godot\app_userdata\Avyakta. If neither exists, the app reads a legacy bhuloka-v2.save or its backup from 0.2 or 0.3. The legacy files remain untouched. To start over, close the app and move all four files to a backup folder. Saves made in flight resume at the body.
 
 ## What the simulation does
 

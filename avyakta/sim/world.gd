@@ -11,6 +11,10 @@ const ACTIONS := ["forage", "rest", "explore", "flee", "share"]
 const ROOTS := ["Aru", "Ila", "Kir", "Rav", "Nir", "Uma", "Dev", "Ama", "Vas", "Tar"]
 const ENDS := ["na", "vi", "ja", "ka", "in", "ti", "ya", "shi", "nu", "la"]
 
+const Trial = preload("res://sim/trial.gd")
+const Avatar = preload("res://sim/avatar.gd")
+var trial := Trial.new()
+var avatar := Avatar.new()
 var forecast = preload("res://sim/forecast.gd").new()
 var lineage = preload("res://sim/lineage.gd").new()
 var ecology = preload("res://sim/ecology.gd").new()
@@ -38,6 +42,8 @@ var _carry := 0.0
 var _ticks := 0
 
 func setup(seed_value: int) -> void:
+	trial = Trial.new()
+	avatar = Avatar.new()
 	research_seed = seed_value
 	_rng.seed = seed_value
 	agents.clear()
@@ -101,15 +107,24 @@ func _birth(i: int, prior: Dictionary = {}) -> Dictionary:
 		"recipient": -1, "inside": false, "hot": false
 	}
 
+func configure(policy: String, shift_second := 0, intervene := false, recall := "none", duration := 60) -> void:
+	assert(_ticks==0 and not trial.enabled)
+	recall_sites = recall!="none"
+	trial.configure(policy,shift_second,intervene,recall,duration)
+
+func results() -> Dictionary:
+	return trial.results()
+
 func advance(delta: float) -> void:
 	if delta <= 0 or not is_finite(delta):
 		return
 	_carry += delta
 	while _carry + 1e-8 >= STEP:
 		_carry -= STEP
+		if trial.enabled and _ticks%10==0: trial.begin_second(self)
 		_ticks += 1
 		elapsed = _ticks * STEP
-		var surge := _ticks % 400 >= 320
+		var surge := (_ticks + (80 if trial.shifted else 0)) % 400 >= 320
 		if surge != flooding:
 			flooding = surge
 			_log("Water surges in the pools." if flooding else "The flood subsides.")
@@ -118,7 +133,7 @@ func advance(delta: float) -> void:
 		if _ticks % 20 == 0:
 			for j in fruit.size():
 				if trees[j] not in _burned:
-					fruit[j] = mini(8, fruit[j] + 1)
+					fruit[j] = mini(4 if trial.shifted else 8, fruit[j] + 1)
 		for a in agents:
 			_live(a)
 		if _ticks % 10 == 0:
@@ -131,10 +146,11 @@ func advance(delta: float) -> void:
 					record.teacher = a.teacher_key
 			lineage.tick(self)
 			forecast.tick(self)
+			if trial.enabled: trial.end_second(self)
 			sampled.emit()
 
 func _update_fires() -> void:
-	var phase := _ticks % 400
+	var phase := (_ticks + (80 if trial.shifted else 0)) % 400
 	if phase == 0:
 		_burned.clear()
 	if flooding:
@@ -148,7 +164,7 @@ func _update_fires() -> void:
 		return
 	var site := -1
 	if phase == 150:
-		site = _rng.randi_range(0, trees.size() - 1)
+		site = (trial.stream(self,77) if trial.enabled else _rng).randi_range(0, trees.size() - 1)
 		_log("A fruit tree caught fire.")
 	else:
 		var nearest := INF
@@ -226,7 +242,9 @@ func _live(a: Dictionary) -> void:
 		society.born(child,a)
 		tradition.born(child)
 		lineage.rebirth(self,a,child,cause)
-		if recall_sites and not a.known.is_empty():
+		if trial.enabled:
+			trial.birth(self,a,child)
+		elif recall_sites and not a.known.is_empty():
 			child.known = a.known.duplicate()
 			recalled_births += 1
 		agents[a.id] = child
@@ -238,6 +256,10 @@ func _live(a: Dictionary) -> void:
 	if a.food > 0 and a.hunger > 0.48:
 		a.food -= 1
 		a.hunger = maxf(0.0, a.hunger - 0.55)
+		if trial.enabled: trial.meal(self,a)
+	if trial.policy!="scripted":
+		trial.act(self,a)
+		return
 	if not allow_sharing and a.action == "share":
 		a.action = "explore"
 		a.recipient = -1
@@ -260,18 +282,22 @@ func _live(a: Dictionary) -> void:
 		var friend: Dictionary = agents[a.recipient]
 		a.target = friend.pos
 		if a.food > 0 and p.distance_to(friend.pos) < 2.0 and friend.hunger >= 0.52:
-			friend.hunger -= 0.5
-			shares += 1
-			a.food -= 1
-			a.karma += 1
-			a.generosity = minf(1.0, a.generosity + 0.025)
-			_remember(a, "I shared food with %s." % friend.name)
-			_remember(friend, "%s fed me." % a.name)
-			_log("%s offered food to %s." % [a.name, friend.name])
+			transfer(a,friend)
 			a.recipient = -1
 			a.next = 0.0
 			return
 	_move(a)
+
+func transfer(a: Dictionary, friend: Dictionary) -> void:
+	friend.hunger -= 0.5
+	shares += 1
+	a.food -= 1
+	a.karma += 1
+	a.generosity = minf(1.0, a.generosity + 0.025)
+	_remember(a, "I shared food with %s." % friend.name)
+	_remember(friend, "%s fed me." % a.name)
+	_log("%s offered food to %s." % [a.name, friend.name])
+	if trial.enabled: trial.meal(self,friend)
 
 func _plan(a: Dictionary, distance: float) -> void:
 	var p: Vector2 = a.pos
@@ -342,6 +368,7 @@ func _move(a: Dictionary) -> void:
 		a.facing = direction
 	var speed := 4.6 if a.action == "flee" else 2.2
 	a.pos = (p + direction * STEP * speed).limit_length(47.9)
+	if trial.enabled: trial.travel(self,a,p)
 
 func _log(message: String) -> void:
 	events.push_front(message)
@@ -372,6 +399,7 @@ func observations() -> Array:
 	return result
 
 func apply_decisions(items: Array) -> void:
+	if trial.enabled: return
 	for item in items:
 		if not item is Dictionary or not item.get("id") is int:
 			continue

@@ -1,10 +1,11 @@
 extends RefCounted
 ## Versioned snapshots of plain simulation data. Never deserialize objects.
-const PATH := "user://bhuloka-v2.save"
-const VERSION := 3
+const LEGACY := "user://bhuloka-v2.save"
+const PATH := "user://bhuloka-v4.save"
+const VERSION := 4
 
 static func sections(w) -> Dictionary:
-	return {"world":w,"forecast":w.forecast,"society":w.society,"ecology":w.ecology,"lineage":w.lineage,"tradition":w.tradition}
+	return {"world":w,"trial":w.trial,"avatar":w.avatar,"forecast":w.forecast,"society":w.society,"ecology":w.ecology,"lineage":w.lineage,"tradition":w.tradition}
 
 static func fields(part) -> Array:
 	var names := []
@@ -44,7 +45,11 @@ static func save(w, path := PATH) -> bool:
 	return dir.rename(temp,path) == OK
 
 static func restore(w, path := PATH) -> bool:
-	for candidate in [path,path+".bak"]:
+	# Leave v2/v3 files intact for reversible upgrades.
+	var candidates := [path,path+".bak"]
+	if path==PATH and not FileAccess.file_exists(PATH) and not FileAccess.file_exists(PATH+".bak"):
+		candidates = [LEGACY,LEGACY+".bak"]
+	for candidate in candidates:
 		if not FileAccess.file_exists(candidate):
 			continue
 		var f := FileAccess.open(candidate,FileAccess.READ)
@@ -58,8 +63,14 @@ static func restore(w, path := PATH) -> bool:
 		if digest.finish() != check:
 			continue
 		var data = bytes_to_var(payload)
-		if not data is Dictionary or data.get("version") not in [2,VERSION]:
+		if not data is Dictionary or data.get("version") not in [2,3,VERSION]:
 			continue
+		if data.version < VERSION:
+			for key in ["trial","avatar"]:
+				var fresh = w.Trial.new() if key=="trial" else w.Avatar.new()
+				data[key] = {}
+				for field in fields(fresh):
+					data[key][field] = fresh.get(field)
 		var legacy: bool = data.version == 2
 		if legacy and data.get("world") is Dictionary and data.get("lineage") is Dictionary:
 			var causes := {"age":0,"hunger":0,"fire":0,"flood":0,"war":0}

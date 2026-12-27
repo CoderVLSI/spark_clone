@@ -24,6 +24,8 @@ func _init() -> void:
 	var old := Archive.snapshot(w).duplicate(true)
 	old.version = 2
 	old.erase("forecast")
+	old.erase("trial")
+	old.erase("avatar")
 	for field in ["research_seed","recall_sites","allow_sharing","deaths","recalled_births","shares"]:
 		old.world.erase(field)
 	for a in old.world.agents:
