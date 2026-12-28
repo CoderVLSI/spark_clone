@@ -1,4 +1,4 @@
-"""Synthesize river water, the Mandakini bell and sailing ambience."""
+"""Synthesize river water, the Mandakini bell sailing ambience and island disasters."""
 import wave
 from pathlib import Path
 
@@ -66,7 +66,36 @@ def surf():
     save("surf", waves)
 
 
+def disasters():
+    """Low rock impacts, rolling thunder and a broadband eruption plume."""
+    source = np.random.default_rng(913)
+    t = np.arange(6 * RATE) / RATE
+    freq = np.fft.rfftfreq(len(t), 1 / RATE)
+
+    def band(hz, width):
+        shape = np.exp(-.5*((freq-hz)/width)**2)
+        noise = np.fft.irfft(np.fft.rfft(source.normal(size=t.size))*shape)
+        return noise / noise.std()
+
+    def burst(start, decay, attack=.01):
+        u = np.maximum(0, t-start)
+        return (1-np.exp(-u/attack))*np.exp(-u/decay)
+
+    fade = np.clip((6-t)*5, 0, 1)
+    roll = band(74, 25) + .45*band(138, 57)
+    stone = band(520, 350) + .6*band(1670, 800)
+    crack = sum(burst(i,.12,.003) for i in [.01,.045,.16,.39,.52])
+    echo = sum(burst(i,1.25,.08) for i in [0,.23,.5,1.42,1.95])
+    save("thunder", (stone*crack + roll*echo*.66)*fade)
+    knocks = sum(burst(i,.11,.005) for i in source.uniform(0,5.65,42))
+    tremor = .7 + .2*np.sin(14*t) + .1*np.cos(29*t)
+    save("quake", (roll*tremor+.33*stone*knocks)*np.minimum(1,t*4)*np.clip(6-t,0,1))
+    blast = band(93,40) + .43*band(330,210) + .18*band(1950,1200)
+    save("eruption", (blast*(burst(0,1.9)+burst(.3,3.7,.22))+.3*stone*knocks)*fade)
+
+
 if __name__ == "__main__":
     water()
     bell()
     surf()
+    disasters()

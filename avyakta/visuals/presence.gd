@@ -39,6 +39,11 @@ func compass() -> void:
 	draw_arc(c,91,0,TAU,80,GOLD,1.2,true)
 	draw_circle(c,78,Color("234440"))
 	draw_arc(c,78,0,TAU,80,MUTED,1,true)
+	var disaster = world.disasters
+	if disaster.kind:
+		var centre := map_point(disaster.center)
+		draw_circle(centre,disaster.radius*1.64,Color("ff6b365c"))
+		draw_arc(centre,disaster.radius*1.64,0,TAU,48,Color("ff9e57"),2.,true)
 	for p in world.hazards:
 		draw_circle(map_point(p),6.7,Color("ef795b") if world.flooding else Color("599ec9"))
 	for i in world.trees.size():
@@ -88,12 +93,12 @@ func _draw() -> void:
 		if tree >= 0:
 			action = "E   Gather fruit   ·   %d left       "%world.fruit[tree]
 		if not nearby.is_empty():
-			action += "T   Listen to %s       "%nearby.name
+			action += "Enter   Talk to %s      T   Story       "%nearby.name
 			if not a.journey.get("travel",{}).get("stories",{}).is_empty(): action += "R   Retell       "
 		if a.food > 0:
 			action += "Q   Eat       F   Offer fruit"
 		if action.is_empty():
-			action = "Gold dots mark fruit trees     ·     Approach a resident to hear a story"
+			action = "Gold dots mark fruit trees     ·     Approach a resident and press Enter to talk"
 		if world._danger(a.pos)<4 or a.pos.distance_to(world._nearest_fire(a.pos))<world.FIRE_RADIUS:
 			action = "Danger    ·    Move to safe ground"
 	if Time.get_ticks_msec()<until and not message.is_empty():

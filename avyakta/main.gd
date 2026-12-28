@@ -45,6 +45,8 @@ var expedition := preload("res://visuals/expedition.gd").new()
 var observer_speed := 1
 var first_manifestation := false
 var marker := MeshInstance3D.new()
+var dialogue := preload("res://visuals/conversation.gd").new()
+var warnings := preload("res://visuals/warnings.gd").new()
 
 
 func _ready() -> void:
@@ -56,6 +58,7 @@ func _ready() -> void:
 		notify("Resumed saved world")
 		save_due = world.elapsed+60.
 
+	world.disasters.enabled = true
 	add_child(island)
 	island.assemble(world)
 	island.sync(world,1.)
@@ -88,7 +91,7 @@ func _ready() -> void:
 	panel(controls,Vector2(26,-65),15)
 	controls.anchor_top = 1
 	controls.anchor_bottom = 1
-	controls.text = "P  Avatar    Y  Māyāsura    L  Lab    K  Kinship    WASD  Pan    RMB  Orbit    Tab  Follow    I  Lives    M  Map    G  World    Space  Pause    F  Speed    F5  Save    H  Hide    R  Replay"
+	controls.text = "P Avatar   Tab Follow   Enter Chat   7 Quake   8 Lightning   9 Volcano   Y Māyāsura   L Lab   K Kinship   I Lives   M Map   G World   Space Pause   F Speed   F5 Save   H Hide"
 	hud.add_child(atlas)
 	atlas.world = world
 	atlas.visible = false
@@ -114,6 +117,10 @@ func _ready() -> void:
 	maya.visible = false
 	maya.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	maya.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(warnings)
+	warnings.setup(self)
+	add_child(dialogue)
+	dialogue.setup(gemini)
 	if persistent and world.avatar.active:
 		manifest(true)
 	elif persistent and world.elapsed == 0:
@@ -145,6 +152,10 @@ func update_camera() -> void:
 	cam.look_at(focus)
 
 func _process(delta: float) -> void:
+	if dialogue.visible or maya.visible or kin.visible or opening.running:
+		warnings.banner.hide()
+		warnings.audio.stream_paused = true
+	if dialogue.visible: return
 	if maya.visible:
 		maya.advance(delta)
 		return
@@ -169,6 +180,7 @@ func _process(delta: float) -> void:
 			until_request = 5
 		if not terrain.visible and not lab.visible and not passage.active:
 			island.sync(world,dt*speed)
+	warnings.sync(self)
 	if world.avatar.active:
 		if expedition.active: expedition.update(self,0. if stopped else dt)
 		else:
@@ -297,6 +309,9 @@ func withdraw() -> void:
 	view(0)
 
 func _unhandled_input(e: InputEvent) -> void:
+	if dialogue.visible:
+		if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE: dialogue.close()
+		return
 	if maya.visible:
 		maya.handle(self,e)
 		if expedition.active and not maya.visible:
@@ -315,6 +330,24 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and e.keycode in [KEY_SPACE,KEY_ESCAPE]:
 			opening.stop()
 		return
+	if e is InputEventKey and e.pressed and not e.echo and home_world==null and not (kin.visible or lab.visible or atlas.visible or terrain.visible or expedition.active or passage.active):
+		if e.keycode in [KEY_ENTER,KEY_KP_ENTER]:
+			var a := {}
+			if world.avatar.active:
+				a = world.avatar.nearby(world)
+				if a.is_empty():
+					pilgrim.display.show()
+					pilgrim.display.tell("Move within 4 m of a resident to talk.")
+					return
+			else:
+				if selected<0: follow(0)
+				a = world.agents[selected]
+			dialogue.open(self,a)
+			return
+		if e.keycode in [KEY_7,KEY_8,KEY_9]:
+			hud.show()
+			warnings.trigger(self,e.keycode-KEY_7)
+			return
 	if world.avatar.active:
 		if e is InputEventKey and e.pressed and not e.echo:
 			match e.keycode:

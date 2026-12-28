@@ -1,10 +1,10 @@
-# Avyakta 0.8 · Across the waters
+# Avyakta 0.9 · Voices on the island
 
-[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-0.8-Windows-x64.zip) · [Regional map](references/travel-chart.png) · [Story journal](references/regional-journal.png) · [Village](references/village.png) · [Opening](references/creation.png)
+[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-0.9-Windows-x64.zip) · [Regional map](references/travel-chart.png) · [Story journal](references/regional-journal.png) · [Village](references/village.png) · [Opening](references/creation.png)
 
 [Research methods and results](research/README.md) · [Life archive](references/kinship.png) · [Family](references/family.png)
 
-![Returning to the home island by sail](references/harbour.png)
+![Aruja tells the story of Narayana in a local conversation](references/conversation.png)
 
 ## Start on Windows
 
@@ -12,7 +12,33 @@ Extract the ZIP and run Avyakta.exe. The executable is unsigned and contains the
 
 In the opening, a seeker asks how one light can appear in many lives. This is an original artistic interpretation drawing on Narayana traditions and Chidabhasa. The settlement simulation is an experiment with programmed rules. It cannot establish subjective consciousness.
 
+## Talk to a resident
+
+On the island, walk within four metres of a resident and press **Enter**. In witness view, click someone or press **Tab**, then **Enter**. Type a message and press **Enter** to send. Each suggestion fills the input so you can edit it first. **Esc** closes the conversation and cancels a pending reply. The world pauses while you chat.
+
+Ask “How did the world begin?” or “What do you remember about the earthquake?” The resident can draw on their life stage, creation story, recent memories, region, language, needs and nearby hazards. Responses appear as text. You can keep talking with the same resident during that life. The game keeps up to eight exchanges per resident in memory for this session. A new life starts a fresh thread. Dialogue cannot execute commands or change the simulation.
+
+**Gemini** identifies a model response. **Local** identifies scripted dialogue. Check **Local replies only** to keep questions on the device. The game also uses local replies if Gemini is unavailable or a request fails. For live chat, see [Optional Gemini](#optional-gemini) below.
+
+## Earthquakes, lightning and eruptions
+
+The home island issues a warning every 42 simulation seconds. The events rotate through three hazards. A ring marks the danger area in the world and on the avatar compass. Get outside it before impact. Residents can flee, remember the event, suffer injury or die and be reborn. Lightning and eruptions can burn fruit trees while the island is dry. A flood puts out the fires.
+
+In avatar or witness view on the home island, use these keys to start an event early. In witness view the camera frames the affected site. Each trigger advances the cycle and schedules the next warning 42 simulation seconds later. Let the current event finish before starting another.
+
+| Key | Hazard | Warning | Impact | Radius |
+| --- | --- | --- | --- | --- |
+| **7** | [Earthquake](references/earthquake.png) | 4 s | 6 s | 18 m |
+| **8** | [Lightning](references/lightning.png) | 3 s | Three strikes over 3 s | 12 m |
+| **9** | [Volcanic eruption](references/volcano.png) | 6 s | 12 s | 16 m |
+
+![A volcanic eruption near a settlement](references/volcano.png)
+
+The effects include thunder, ground rumble, a volcanic plume and a small camera shake. The events use a timed simulation with temporary terrain effects. They do not permanently reshape the landscape. **F5** saves an ongoing disaster. Pre-0.9 saves remain readable. Scripted trials, adaptive trials and the Māyāsura study exclude chat and these new hazards. The life archive records the new causes of death. Historical research CSV columns remain unchanged.
+
 ## Set sail
+
+![Returning to the home island by sail](references/harbour.png)
 
 After the opening, press **Z** on the island to launch just off its south beach. You can also walk through the surf, swim out past the rocks and press **Z** in open water. Use **W** to drive forward, **A/D** to turn, **S** to brake or reverse and the mouse to orbit. **Z** puts you back in the water. Swim toward the temple to come ashore. **G** takes off into flight.
 
@@ -156,7 +182,7 @@ To trace a story, select a resident with Tab and press **K**. Follow the storyte
 
 ## Persistence
 
-A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. Version 0.8 writes bhuloka-v4.save and bhuloka-v4.save.bak in %APPDATA%\Godot\app_userdata\Avyakta. If neither exists, the app reads a legacy bhuloka-v2.save or its backup from 0.2 or 0.3. The legacy files remain untouched. To start over, close the app and move all four files to a backup folder. Saves made in flight resume in manual flight at the saved position. Press X to continue to the selected destination. Previous saves without regional data start on the island.
+A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. Version 0.9 writes bhuloka-v4.save and bhuloka-v4.save.bak in %APPDATA%\Godot\app_userdata\Avyakta. If neither exists, the app reads a legacy bhuloka-v2.save or its backup from 0.2 or 0.3. The legacy files remain untouched. To start over, close the app and move all four files to a backup folder. Saves made in flight resume in manual flight at the saved position. Press X to continue to the selected destination. Previous saves without regional data start on the island.
 
 ## What the simulation does
 
@@ -170,7 +196,9 @@ A saved world resumes on launch. Autosave runs every 60 simulation seconds and o
 
 Gemini is the only language model. Offline action selection works through local algorithms. If GEMINI_API_KEY is set when launching, simulated observations including memories and creation stories are sent to Google. Keep the key outside the project and use a private desktop environment. The game never needs an ElevenLabs key for playback.
 
-GEMINI_MODEL defaults to gemini-3.5-flash-lite. Override it with a compatible model available to your account. AVYAKTA_DAILY_LIMIT defaults to 15 attempted batches per rolling 24 hours, with up to 10 residents each, a one-minute minimum interval and backoff. Set it to 0 to disable calls. [Check provider quotas](https://aistudio.google.com/rate-limit). The local ledger cannot guarantee free usage.
+GEMINI_MODEL defaults to gemini-3.5-flash-lite. Override it with a compatible model available to your account. For live text chat, set the GEMINI_API_KEY environment variable and relaunch the game. Each online message sends Google your prompt, the selected resident’s simulated context and up to three recent Gemini exchanges with that resident in this life. Avoid entering sensitive details. Local dialogue stays on the device. The local chat switch only affects conversation. Background planning has a separate role and may still run.
+
+AVYAKTA_DAILY_LIMIT defaults to 15 attempted requests per rolling 24 hours across chat and background planning. The last fifth of the budget, rounded down, is reserved for conversation. At the default cap, background planning can use at most 12 requests. Each planner request covers up to ten residents. The planner waits a minute after a request. You can send follow-ups as replies arrive. Failed and cancelled attempts count. Both features respect backoff after service errors. Set it to 0 to disable calls. [Check provider quotas](https://aistudio.google.com/rate-limit). The local ledger cannot guarantee free usage.
 
 ## Development
 
@@ -201,6 +229,6 @@ blender -b -t 2 --factory-startup --python-exit-code 1 -P art/living.py
 blender -b -t 2 --factory-startup --python-exit-code 1 -P art/valley.py
 ```
 
-Run `python art/soundscape.py` with NumPy to regenerate the river loop, bell and sailing ambience. Both water loops use forward looping in Godot.
+Run `python art/soundscape.py` with NumPy to regenerate the river loop, bell, sailing ambience and three disaster sounds. Both water loops use forward looping in Godot.
 
 The English opening uses ElevenLabs v4 with Sudha - Warm, Clear. Running python cinema/narrate.py with the elevenlabs or ELEVENLABS_API_KEY environment variable and ffprobe installed regenerates only missing clips and consumes credits. Rebuild the original ambient music using python cinema/score.py with NumPy, then encode dawn.wav as dawn.ogg with FFmpeg.

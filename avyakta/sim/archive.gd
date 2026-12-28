@@ -5,7 +5,7 @@ const PATH := "user://bhuloka-v4.save"
 const VERSION := 4
 
 static func sections(w) -> Dictionary:
-	return {"world":w,"trial":w.trial,"avatar":w.avatar,"forecast":w.forecast,"society":w.society,"ecology":w.ecology,"lineage":w.lineage,"tradition":w.tradition}
+	return {"world":w,"disasters":w.disasters,"trial":w.trial,"avatar":w.avatar,"forecast":w.forecast,"society":w.society,"ecology":w.ecology,"lineage":w.lineage,"tradition":w.tradition}
 
 static func fields(part) -> Array:
 	var names := []
@@ -65,6 +65,12 @@ static func restore(w, path := PATH) -> bool:
 		var data = bytes_to_var(payload)
 		if not data is Dictionary or data.get("version") not in [2,3,VERSION]:
 			continue
+		# The optional home-island hazard clock was introduced after v4.
+		if not data.has("disasters"):
+			var clock = w.Disasters.new()
+			data.disasters = {}
+			for field in fields(clock):
+				data.disasters[field] = clock.get(field)
 		if data.version == VERSION and data.get("avatar") is Dictionary:
 			data.avatar.merge({"journey":{}})
 		if data.version < VERSION:

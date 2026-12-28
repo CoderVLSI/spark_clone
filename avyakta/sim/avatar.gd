@@ -26,7 +26,12 @@ func tick(w, dt: float) -> String:
 	health -= starving * 0.065
 	var danger := ""
 	var cause := "hunger"
-	if pos.distance_to(w._nearest_fire(pos)) <= w.FIRE_RADIUS:
+	var hazard:float = w.disasters.damage_rate(pos) if w.disasters.enabled and not w.trial.enabled else 0.
+	if hazard>0.:
+		health -= dt*hazard
+		danger = w.disasters.message()
+		cause = w.disasters.kind
+	elif pos.distance_to(w._nearest_fire(pos)) <= w.FIRE_RADIUS:
 		health -= dt * 1.2
 		danger = "Fire! Move away from the flames."
 		cause = "fire"

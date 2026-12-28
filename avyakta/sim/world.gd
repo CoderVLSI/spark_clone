@@ -12,9 +12,11 @@ const ROOTS := ["Aru", "Ila", "Kir", "Rav", "Nir", "Uma", "Dev", "Ama", "Vas", "
 const ENDS := ["na", "vi", "ja", "ka", "in", "ti", "ya", "shi", "nu", "la"]
 
 const Trial = preload("res://sim/trial.gd")
+const Disasters = preload("res://sim/disasters.gd")
 const Avatar = preload("res://sim/avatar.gd")
 var trial := Trial.new()
 var avatar := Avatar.new()
+var disasters := Disasters.new()
 var forecast = preload("res://sim/forecast.gd").new()
 var lineage = preload("res://sim/lineage.gd").new()
 var ecology = preload("res://sim/ecology.gd").new()
@@ -44,6 +46,7 @@ var _ticks := 0
 func setup(seed_value: int) -> void:
 	trial = Trial.new()
 	avatar = Avatar.new()
+	disasters = Disasters.new()
 	research_seed = seed_value
 	_rng.seed = seed_value
 	agents.clear()
@@ -129,6 +132,7 @@ func advance(delta: float) -> void:
 			flooding = surge
 			_log("Water surges in the pools." if flooding else "The flood subsides.")
 		_update_fires()
+		if disasters.enabled: disasters.advance(self)
 		ecology.step(self)
 		if _ticks % 20 == 0:
 			for j in fruit.size():
@@ -174,7 +178,7 @@ func _update_fires() -> void:
 				if trees[j] not in _burned and distance < nearest:
 					nearest = distance
 					site = j
-	if site >= 0:
+	if site >= 0 and trees[site] not in _burned:
 		fires.append(trees[site])
 		_burned[trees[site]] = _ticks
 		fruit[site] = 0
@@ -215,7 +219,10 @@ func _live(a: Dictionary) -> void:
 	var p: Vector2 = a.pos
 	var distance := _danger(p)
 	var heat := p.distance_to(_nearest_fire(p))
-	if heat <= FIRE_RADIUS:
+	var hazard := disasters.damage_rate(p) if disasters.enabled and not trial.enabled else 0.
+	if hazard>0.:
+		a.hp -= hazard*STEP
+	elif heat <= FIRE_RADIUS:
 		if not a.hot:
 			_remember(a, "Fire burned me near a fruit tree.")
 			a.next = 0.0
@@ -236,6 +243,9 @@ func _live(a: Dictionary) -> void:
 		var cause := "age" if a.age >= a.lifespan else ("flood" if a.inside else "hunger")
 		if a.hot and a.hp <= 0:
 			cause = "fire"
+		if hazard>0. and a.hp<=0.:
+			cause = disasters.kind
+			_remember(a,"I was caught in the %s."%cause)
 		if a.get("war_wound",false):
 			cause = "war"
 		var child := _birth(a.id, a)
@@ -249,7 +259,7 @@ func _live(a: Dictionary) -> void:
 			recalled_births += 1
 		agents[a.id] = child
 		rebirths += 1
-		deaths[cause] += 1
+		deaths[cause] = deaths.get(cause,0)+1
 		_log("%s died of %s and began life %d." % [a.name, cause, child.life])
 		return
 
@@ -257,6 +267,9 @@ func _live(a: Dictionary) -> void:
 		a.food -= 1
 		a.hunger = maxf(0.0, a.hunger - 0.55)
 		if trial.enabled: trial.meal(self,a)
+	if disasters.enabled and disasters.evacuate(self,a):
+		_move(a)
+		return
 	if trial.policy!="scripted":
 		trial.act(self,a)
 		return
