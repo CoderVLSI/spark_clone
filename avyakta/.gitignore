@@ -1,3 +1,5 @@
 .godot/
 .env*
 *.blend1
+
+__pycache__/

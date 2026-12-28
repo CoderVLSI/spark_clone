@@ -7,6 +7,7 @@ const REACH := 4.0
 const TREE_REACH := 3.0
 const HUNGER_RATE := 0.015
 var pos := SPAWN
+var journey := {}
 var facing := Vector2.UP
 var health := 1.0
 var hunger := 0.0

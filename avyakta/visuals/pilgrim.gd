@@ -40,7 +40,7 @@ func enter(scene) -> void:
 	display.world = scene.world
 	display.flying = false
 	display.show()
-	display.tell("You take human form. Find fruit, meet residents or explore the skies.")
+	display.tell("Press B to enter the Mandakini valley or explore the island on foot.")
 	_saved_mouse = Input.mouse_mode
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -49,6 +49,7 @@ func enter(scene) -> void:
 	yaw = atan2(-scene.world.avatar.facing.x,-scene.world.avatar.facing.y)
 	pitch = -.085
 	model.show()
+	model.dress(scene.world.avatar.journey.get("palette",0))
 	model.manifest()
 	update(scene,0.)
 

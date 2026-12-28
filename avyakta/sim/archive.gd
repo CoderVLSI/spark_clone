@@ -65,6 +65,8 @@ static func restore(w, path := PATH) -> bool:
 		var data = bytes_to_var(payload)
 		if not data is Dictionary or data.get("version") not in [2,3,VERSION]:
 			continue
+		if data.version == VERSION and data.get("avatar") is Dictionary:
+			data.avatar.merge({"journey":{}})
 		if data.version < VERSION:
 			for key in ["trial","avatar"]:
 				var fresh = w.Trial.new() if key=="trial" else w.Avatar.new()

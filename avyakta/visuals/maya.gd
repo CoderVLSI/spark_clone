@@ -1,6 +1,8 @@
 extends Control
 ## A read-only view. All arms are projections of the same experiment frame.
 var study
+var stage
+var viewing_stage := false
 var paused := false
 var speed := 1
 var message := ""
@@ -163,16 +165,34 @@ func _draw() -> void:
 	_text(1201,69,"PEER DEATHS",15,MUTED)
 	_text(1201,107,str(f.deaths),24,ROSE)
 	_line(70,129,1366,129)
-	_line(756,154,756,513)
-	_chart(f)
-	_arms(f)
+	if viewing_stage:
+		draw_texture_rect(stage.get_texture(),Rect2(70,131,1296,409),false)
+		draw_rect(Rect2(82,143,324,37),Color(NIGHT,.91))
+		_text(95,168,"3D replay    /    "+("Handoff allowed" if handoff else "Same carrier required"),17,INK)
+	else:
+		_line(756,154,756,513)
+		_chart(f)
+		_arms(f)
 	draw_rect(Rect2(70,540,1296,60),PANEL)
 	draw_rect(Rect2(70,540,4,60),TEAL)
 	_text(93,577,"Latest",18,TEAL)
 	_text(178,577,f.last if f.last else "Two peers travel each round. The models then choose between the routes.",17,INK,1162)
-	_text(70,638,"Inspired by the Yoga Vāsiṣṭha",17,GOLD)
-	_text(398,638,"Dāma, Vyāla and Kaṭa    /    Bhīma, Bhāsa and Dṛḍha",17,INK)
+	if viewing_stage:
+		for i in 3:
+			var a:Dictionary = f.arms[i]
+			var x := 76+438*i
+			_dot(Vector2(x,632),i,5.)
+			_text(x+15,639,a.label,18,TINT[i])
+			_text(x+150,639,"Route %s     ·     %d fruit"%[a.choice,a.earned],17)
+	else:
+		_text(70,638,"Inspired by the Yoga Vāsiṣṭha",17,GOLD)
+		_text(398,638,"Dāma, Vyāla and Kaṭa    /    Bhīma, Bhāsa and Dṛḍha",17,INK)
 	_text(70,674,message if message else "Choices and fruit are hypothetical. The observers stay unharmed. This test cannot establish subjective fear or awareness.",17,MUTED,1296)
+	if viewing_stage:
+		draw_rect(Rect2(1237,143,116,37),Color(NIGHT,.91))
+		_key(1243,168,"V","Charts")
+	else:
+		_key(1170,638,"V","3D replay")
 	_line(70,703,1366,703)
 	_key(70,750,"Space","Resume" if paused else "Pause")
 	_key(230,750,"← →","Step")
@@ -225,6 +245,15 @@ func advance(dt:float) -> void:
 		clock -= PERIOD
 		study.step()
 		queue_redraw()
+	if viewing_stage: _render_stage()
+
+func _render_stage() -> void:
+	if stage==null:
+		stage = preload("res://visuals/maya_stage.gd").new()
+		add_child(stage)
+	var phase := 1. if paused or study.completed>=ROUNDS else clock/PERIOD
+	stage.render(study,phase)
+	queue_redraw()
 
 func handle(scene,e:InputEvent) -> void:
 	if not e is InputEventKey or not e.pressed or e.echo: return
@@ -233,6 +262,7 @@ func handle(scene,e:InputEvent) -> void:
 		KEY_ESCAPE,KEY_Y:
 			close(scene)
 			return
+		KEY_V: viewing_stage = not viewing_stage
 		KEY_SPACE: paused = not paused
 		KEY_F: speed = 1 if speed==8 else speed*2
 		KEY_LEFT:
@@ -250,6 +280,7 @@ func handle(scene,e:InputEvent) -> void:
 			handoff = not handoff
 			message = ""
 		KEY_E: _export()
+	if viewing_stage: _render_stage()
 	queue_redraw()
 
 func _export() -> void:

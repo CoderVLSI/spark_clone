@@ -22,6 +22,13 @@ func setup(actor: Node3D, id: int) -> void:
 				part.set_surface_override_material(index, paint)
 				actor.set_meta(tag, paint)
 	if actor.has_meta("Attire"):
+		var skeleton: Skeleton3D
+		for candidate in actor.find_children("*","Skeleton3D",true,false):
+			skeleton = candidate
+			break
+		if skeleton != null:
+			actor.set_meta("skeleton",skeleton)
+			actor.set_meta("head_bone",skeleton.find_bone("Head"))
 		actor.set_meta("identity", id)
 		actor.set_meta("life_number", -1)
 		_style(actor, 1)
@@ -45,6 +52,15 @@ func update(actor: Node3D, a: Dictionary, dt: float, moving: bool) -> void:
 		if actor.get_meta("life_number") != life:
 			_style(actor, life)
 		var age := float(a.get("age", 0.0)) / maxf(float(a.get("lifespan", 1.0)), .001)
+		# The caller sets body height. Younger residents have a larger head
+		# relative to that height. Bone pose is local to this actor's rig.
+		var youth := 1. - smoothstep(.08,.31,age)
+		var head: int = actor.get_meta("head_bone",-1)
+		if head>=0:
+			var skeleton: Skeleton3D = actor.get_meta("skeleton")
+			var desired := Vector3.ONE*(1.+.23*youth)
+			if not skeleton.get_bone_pose_scale(head).is_equal_approx(desired):
+				skeleton.set_bone_pose_scale(head,desired)
 		var elder := smoothstep(.62, .97, age)
 		actor.get_meta("Locks").albedo_color = Color("231925").lerp(Color("e6deb8"), elder)
 		rate = 1.2 - .23 * smoothstep(0, .31, age) - elder * .15

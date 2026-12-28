@@ -1,10 +1,10 @@
-# Avyakta 0.5 · The Māyāsura experiment
+# Avyakta 0.6 · The Living Bhūloka
 
-[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-0.5-Windows-x64.zip) · [Regional map](references/bhuloka.png) · [Village](references/village.png) · [Opening](references/creation.png)
+[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-0.6-Windows-x64.zip) · [Regional map](references/bhuloka.png) · [Village](references/village.png) · [Opening](references/creation.png)
 
 [Research methods and results](research/README.md) · [Life archive](references/kinship.png) · [Family](references/family.png)
 
-![The player's avatar at the sanctuary](references/embodied.png)
+![Entering the Mandakini valley at dawn](references/valley.png)
 
 ## Start on Windows
 
@@ -12,11 +12,32 @@ Extract the ZIP and run Avyakta.exe. The executable is unsigned and contains the
 
 In the opening, a seeker asks how one light can appear in many lives. This is an original artistic interpretation drawing on Narayana traditions and Chidabhasa. The settlement simulation is an experiment with programmed rules. It cannot establish subjective consciousness.
 
+## Walk the Mandakini valley
+
+After the opening, press **B** in your body. If you see the island from above, press **P**, then **B**. Follow the arrow on the lower left. It turns with the camera and points directly toward your objective. You may need to go around a wall or tree.
+
+1. Use **WASD** and the mouse. Look for lotus flowers floating over piles of cedar. Stand within three metres and press **E** at three different piles.
+2. Follow the arrow to the river between the pairs of lamps. Press **E** at either bank to build a bridge. You can also swim by walking into deep water.
+3. Visit the temple, fort and cave in any order. Hold **Shift** to climb steep ground. Near the cave, send three pulses with **F** while the guardian is within six metres. If you lose all your strength, you return to the pass with your progress intact.
+4. Use **E** to light each lamp. Each flame restores your strength and adds a higher note to the bell sequence.
+
+![The completed bridge at the crossing](references/bridge.png)
+
+Press **V** for first person, **C** to cycle four robe colours and **B** to return to the island. **F5** saves your journey. On relaunch you resume on the island and **B** brings you back to your saved valley position.
+
+The valley is a separate 136 × 114 m walking area. Your island body rests while its 100 residents continue their lives. Soma’s discoveries add a hut, hall and tower outside the fort. The walkers and deer in the valley follow scenic routes and do not enter the research records. Residents on the island now use three animated human models, with changing head proportions and hair as they age.
+
+The island and valley share a compressed sky clock. A day takes four simulation minutes, the moon cycles over eight days and the six seasons span 24 days. The first solar eclipse peaks at 532 simulation seconds. These cycles affect the lighting, clouds and mist. The simulation keeps its existing drought and flood rules.
+
 ## Try the Māyāsura experiment
 
 After the opening, press **Y** from your avatar, witness view or the observatory. This pauses the island and opens a separate offline experiment inspired by the two generations in the Yoga Vāsiṣṭha. Two carriers attempt a delivery each round. Three models decide which route to take. Watch how quickly their estimates change when the safer route switches after round 12.
 
 ![The three models at round 19 in the in-game experiment](references/maya.png)
+
+Press **V** to switch between charts and a 3D replay of the latest round. The replay reads the recorded deliveries and leaves the model decisions unchanged.
+
+![A delivery round in the 3D replay](references/maya-stage.png)
 
 Try seed 108. At round 19 pause with **Space**. Press **X** to replay the same events with cargo losses instead of deaths. Press **H** to let a different person finish the duty, then try **X** again. Check which route each model picks. The risk chart tracks delivery failures and the Keep rows track availability of the same carrier.
 
@@ -29,6 +50,7 @@ A new game begins with the creation sequence. Press Space to skip it. You appear
 | In your body | Effect |
 |---|---|
 | WASD / Shift / Mouse | Walk, run and look around |
+| B / C | Enter the valley or return to the island / change robes |
 | V | Switch between first and third person |
 | E / Q | Pick fruit within 3 m of a tree and eat from your inventory |
 | T | Hear the nearest resident's written creation story within 4 m |
@@ -38,7 +60,7 @@ A new game begins with the creation sequence. Press Space to skip it. You appear
 | P or Escape | Return to witness view and release the mouse |
 | L | Leave your body and open the observatory |
 
-Gold dots mark trees with fruit. Fire, deep water, floods and starvation damage the body. When it dies you reappear by the sanctuary, keeping the gift count and losing carried fruit. Witness view and flight suspend your body's needs while island life continues. Flight is a survey of regional terrain. Walking and interactions take place on the home island.
+Gold dots mark trees with fruit. Fire, deep water, floods and starvation damage the body. When it dies you reappear by the sanctuary, keeping the gift count and losing carried fruit. Witness view and flight suspend your body's needs while island life continues. Flight is a survey of regional terrain. Walking and interactions take place on the home island and in the valley.
 
 ## Inspect simulated cognition
 
@@ -86,7 +108,7 @@ To trace a story, select a resident with Tab and press **K**. Follow the storyte
 
 ## Persistence
 
-A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. Version 0.4 writes bhuloka-v4.save and bhuloka-v4.save.bak in %APPDATA%\Godot\app_userdata\Avyakta. If neither exists, the app reads a legacy bhuloka-v2.save or its backup from 0.2 or 0.3. The legacy files remain untouched. To start over, close the app and move all four files to a backup folder. Saves made in flight resume at the body.
+A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. Version 0.6 writes bhuloka-v4.save and bhuloka-v4.save.bak in %APPDATA%\Godot\app_userdata\Avyakta. If neither exists, the app reads a legacy bhuloka-v2.save or its backup from 0.2 or 0.3. The legacy files remain untouched. To start over, close the app and move all four files to a backup folder. Saves made in flight resume at the body.
 
 ## What the simulation does
 
@@ -128,6 +150,9 @@ Regenerate models from Blender 4.3.2 using each script in art. The living script
 blender -b -t 2 --factory-startup --python-exit-code 1 -P art/build.py
 blender -b -t 2 --factory-startup --python-exit-code 1 -P art/settlement.py
 blender -b -t 2 --factory-startup --python-exit-code 1 -P art/living.py
+blender -b -t 2 --factory-startup --python-exit-code 1 -P art/valley.py
 ```
+
+Run `python art/soundscape.py` with NumPy to regenerate the river loop and bell.
 
 The English opening uses ElevenLabs v4 with Sudha - Warm, Clear. Running python cinema/narrate.py with the elevenlabs or ELEVENLABS_API_KEY environment variable and ffprobe installed regenerates only missing clips and consumes credits. Rebuild the original ambient music using python cinema/score.py with NumPy, then encode dawn.wav as dawn.ogg with FFmpeg.

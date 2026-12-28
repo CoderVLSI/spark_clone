@@ -1,6 +1,16 @@
 extends SceneTree
 const Archive = preload("res://sim/archive.gd")
 const World = preload("res://sim/world.gd")
+func write_fixture(path:String, data:Dictionary) -> void:
+	var payload := var_to_bytes(data)
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(payload)
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	file.store_buffer(digest.finish())
+	file.store_buffer(payload)
+	file.close()
+
 func _init() -> void:
 	var path := "user://test_%s.save"%OS.get_process_id()
 	var w := World.new()
@@ -22,6 +32,10 @@ func _init() -> void:
 	assert(twin.elapsed < w.elapsed)
 	# Recreate the previous on-disk schema, including the old life records.
 	var old := Archive.snapshot(w).duplicate(true)
+	old.avatar.erase("journey")
+	write_fixture(path,old)
+	assert(Archive.restore(twin,path))
+	assert(twin.elapsed==w.elapsed and twin.avatar.journey.is_empty())
 	old.version = 2
 	old.erase("forecast")
 	old.erase("trial")
@@ -33,14 +47,7 @@ func _init() -> void:
 	for record in old.lineage.records.values():
 		record.erase("teacher")
 		record.erase("tale")
-	var payload := var_to_bytes(old)
-	var digest := HashingContext.new()
-	digest.start(HashingContext.HASH_SHA256)
-	digest.update(payload)
-	file = FileAccess.open(path,FileAccess.WRITE)
-	file.store_buffer(digest.finish())
-	file.store_buffer(payload)
-	file.close()
+	write_fixture(path,old)
 	assert(Archive.restore(twin,path))
 	assert(twin.elapsed == w.elapsed and twin.deaths == w.deaths and twin.shares == w.shares)
 	assert(twin.forecast.scored == 0 and twin.forecast.lives.size() == 100)

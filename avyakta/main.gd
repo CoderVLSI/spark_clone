@@ -40,6 +40,7 @@ var pending_arm := 1
 var speed_at_home := 1
 var stopped_at_home := false
 var pilgrim := preload("res://visuals/pilgrim.gd").new()
+var passage := preload("res://visuals/passage.gd").new()
 var observer_speed := 1
 var first_manifestation := false
 var marker := MeshInstance3D.new()
@@ -106,6 +107,7 @@ func _ready() -> void:
 	add_child(opening)
 	opening.finished.connect(end_opening)
 	pilgrim.setup(self)
+	passage.setup(self)
 	hud.add_child(maya)
 	maya.visible = false
 	maya.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -163,10 +165,11 @@ func _process(delta: float) -> void:
 		if until_request <= 0 and not capture and home_world == null and not lab.visible:
 			gemini.consider(world.observations())
 			until_request = 5
-		if not terrain.visible and not lab.visible:
+		if not terrain.visible and not lab.visible and not passage.active:
 			island.sync(world,dt*speed)
 	if world.avatar.active:
-		pilgrim.update(self,0. if stopped else dt)
+		if passage.active: passage.update(self,0. if stopped else dt)
+		else: pilgrim.update(self,0. if stopped else dt)
 		return
 	if lab.visible:
 		lab.queue_redraw()
@@ -273,6 +276,7 @@ func manifest() -> void:
 	pilgrim.enter(self)
 
 func withdraw() -> void:
+	if passage.active: passage.leave(self)
 	pilgrim.leave(self)
 	world.avatar.active = false
 	speed = observer_speed
@@ -283,8 +287,13 @@ func withdraw() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if maya.visible:
 		maya.handle(self,e)
+		if passage.active and not maya.visible:
+			passage.valley.process_mode = Node.PROCESS_MODE_INHERIT
+			passage.update(self,0.)
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_Y and not opening.running and not kin.visible:
+		if passage.active:
+			passage.valley.process_mode = Node.PROCESS_MODE_DISABLED
 		maya.open(self)
 		return
 	if opening.running:
@@ -294,6 +303,16 @@ func _unhandled_input(e: InputEvent) -> void:
 	if world.avatar.active:
 		if e is InputEventKey and e.pressed and not e.echo:
 			match e.keycode:
+				KEY_B:
+					if passage.active: passage.leave(self)
+					else: passage.enter(self)
+					return
+				KEY_C:
+					var index:int = (world.avatar.journey.get("palette",0)+1)%pilgrim.model.ROBES.size()
+					world.avatar.journey.palette = index
+					pilgrim.model.dress(index)
+					if passage.active: passage.valley.model.dress(index)
+					return
 				KEY_P,KEY_ESCAPE:
 					withdraw()
 					return
@@ -306,9 +325,11 @@ func _unhandled_input(e: InputEvent) -> void:
 					return
 				KEY_F5:
 					save_now()
-					pilgrim.display.tell(feedback)
+					if passage.active: passage.tell(feedback)
+					else: pilgrim.display.tell(feedback)
 					return
-		pilgrim.handle(self,e)
+		if passage.active: passage.handle(self,e)
+		else: pilgrim.handle(self,e)
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_P and not lab.visible and not kin.visible:
 		manifest()

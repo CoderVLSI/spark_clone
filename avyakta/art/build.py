@@ -282,11 +282,12 @@ def jiva():
     save('jiva')
 
 
-shrine()
-tree()
-rock()
-lotus()
-jiva()
+if __name__ == "__main__":
+    shrine()
+    tree()
+    rock()
+    lotus()
+    jiva()
 
 
 def kit_sheet():

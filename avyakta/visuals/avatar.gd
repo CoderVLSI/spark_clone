@@ -133,3 +133,10 @@ func animate(dt: float, moving: bool, running: bool, first_person: bool) -> void
 	_halo.position.y = 1.645+.014*sin(_time*2.)
 	if visible:
 		_stole()
+
+const ROBES := [["087877","ffbf43"],["852941","ffdc92"],["2e4096","4affdb"],["f7e1ba","e26029"]]
+
+func dress(index:int) -> void:
+	var colors:Array = ROBES[posmod(index,ROBES.size())]
+	_body.get_meta("Attire").albedo_color = Color(colors[0])
+	_body.get_meta("Mantle").albedo_color = Color(colors[1])

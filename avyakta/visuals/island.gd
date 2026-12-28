@@ -2,6 +2,7 @@ extends Node3D
 
 var rng := RandomNumberGenerator.new()
 var library := {}
+var sky: Node
 var pools := []
 var people := []
 var indicators := []
@@ -44,14 +45,6 @@ func paint(tint: Color) -> StandardMaterial3D:
 
 func lighting() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = Sky.new()
-	env.sky.sky_material = ShaderMaterial.new()
-	env.sky.sky_material.shader = preload("res://visuals/dawn.gdshader")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("e8e3fc")
-	env.ambient_light_energy = 0.43
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.fog_enabled = true
 	env.fog_sky_affect = 0.0
 	env.fog_light_color = Color("c0b7d9")
@@ -66,6 +59,9 @@ func lighting() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 155
 	add_child(sun)
+	sky = preload("res://visuals/cosmos.gd").new()
+	add_child(sky)
+	sky.setup(sun,env)
 
 func facet(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, tint: Color) -> void:
 	var normal := (c-a).cross(b-a).normalized()
@@ -163,7 +159,7 @@ func landscape() -> void:
 
 func assemble(world) -> void:
 	rng.seed = 431
-	for kind in ["shrine","lotus","rock","tree","human","deer","hut","hall","watchtower"]:
+	for kind in ["shrine","lotus","rock","tree","human","human_braid","human_wrap","deer","hut","hall","watchtower"]:
 		library[kind] = load("res://assets/models/%s.glb" % kind)
 	lighting()
 	landscape()
@@ -189,12 +185,13 @@ func assemble(world) -> void:
 		for j in 8:
 			place("rock",center+radial(j*2.4,4.15,-.08),rng.randf_range(.26,.72),j)
 	for a in world.agents:
-		var actor := place("human",Vector3(a.pos.x,0,a.pos.y))
+		var actor := place(["human","human_braid","human_wrap"][a.id%3],Vector3(a.pos.x,0,a.pos.y))
 		living.setup(actor,a.id)
 		people.append(actor)
 	setup_farm(world)
 
 func sync(world, dt: float) -> void:
+	sky.sync(world.elapsed)
 	update_fires(world.fires)
 	sync_farm(world,dt)
 	grow(world)

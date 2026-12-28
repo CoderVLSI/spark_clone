@@ -78,7 +78,7 @@ func _draw() -> void:
 	if paused:
 		draw_rect(Rect2(cx-80,25,160,44),NIGHT)
 		label(Vector2(cx-80,54),"PAUSED",18,GOLD,160,HORIZONTAL_ALIGNMENT_CENTER)
-	var hint := "WASD   Move      Shift   Run      Mouse   Look      V   View      G   Fly      Space   Pause      Y   Māyāsura      P   Witness"
+	var hint := "WASD   Move    Shift   Run    Mouse   Look    V   View    B   Valley    C   Robes    G   Fly    Y   Māyāsura    P   Witness"
 	var action := ""
 	if flying:
 		hint = "WASD   Fly      Shift   Swift flight      E / Q   Rise / Lower      Mouse   Look      G   Return to body      P   Witness"
