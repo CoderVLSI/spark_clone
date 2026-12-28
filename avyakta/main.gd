@@ -41,6 +41,7 @@ var speed_at_home := 1
 var stopped_at_home := false
 var pilgrim := preload("res://visuals/pilgrim.gd").new()
 var passage := preload("res://visuals/passage.gd").new()
+var expedition := preload("res://visuals/expedition.gd").new()
 var observer_speed := 1
 var first_manifestation := false
 var marker := MeshInstance3D.new()
@@ -108,12 +109,13 @@ func _ready() -> void:
 	opening.finished.connect(end_opening)
 	pilgrim.setup(self)
 	passage.setup(self)
+	expedition.setup(self)
 	hud.add_child(maya)
 	maya.visible = false
 	maya.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	maya.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if persistent and world.avatar.active:
-		manifest()
+		manifest(true)
 	elif persistent and world.elapsed == 0:
 		first_manifestation = true
 		start_opening()
@@ -168,7 +170,8 @@ func _process(delta: float) -> void:
 		if not terrain.visible and not lab.visible and not passage.active:
 			island.sync(world,dt*speed)
 	if world.avatar.active:
-		if passage.active: passage.update(self,0. if stopped else dt)
+		if expedition.active: expedition.update(self,0. if stopped else dt)
+		elif passage.active: passage.update(self,0. if stopped else dt)
 		else: pilgrim.update(self,0. if stopped else dt)
 		return
 	if lab.visible:
@@ -261,7 +264,7 @@ func end_opening() -> void:
 		first_manifestation = false
 		manifest()
 
-func manifest() -> void:
+func manifest(resume:=false) -> void:
 	if home_world != null:
 		notify("Return home with L then B to manifest.")
 		return
@@ -274,8 +277,11 @@ func manifest() -> void:
 		item.visible = false
 	world.avatar.active = true
 	pilgrim.enter(self)
+	expedition.bind(self,resume)
 
 func withdraw() -> void:
+	if expedition.active: expedition.leave(self)
+	expedition.state.zone = "home"
 	if passage.active: passage.leave(self)
 	pilgrim.leave(self)
 	world.avatar.active = false
@@ -287,6 +293,8 @@ func withdraw() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if maya.visible:
 		maya.handle(self,e)
+		if expedition.active and not maya.visible:
+			expedition.wayside.process_mode = Node.PROCESS_MODE_INHERIT
 		if passage.active and not maya.visible:
 			passage.valley.process_mode = Node.PROCESS_MODE_INHERIT
 			passage.update(self,0.)
@@ -294,6 +302,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_Y and not opening.running and not kin.visible:
 		if passage.active:
 			passage.valley.process_mode = Node.PROCESS_MODE_DISABLED
+		if expedition.active: expedition.wayside.process_mode = Node.PROCESS_MODE_DISABLED
 		maya.open(self)
 		return
 	if opening.running:
@@ -304,16 +313,28 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e is InputEventKey and e.pressed and not e.echo:
 			match e.keycode:
 				KEY_B:
-					if passage.active: passage.leave(self)
-					else: passage.enter(self)
+					if passage.active:
+						passage.leave(self)
+						expedition.state.zone = "home"
+					else: expedition.valley(self)
+					return
+				KEY_G,KEY_M:
+					if not expedition.active:
+						expedition.enter(self)
+						if e.keycode==KEY_G: return
+					expedition.handle(self,e)
 					return
 				KEY_C:
 					var index:int = (world.avatar.journey.get("palette",0)+1)%pilgrim.model.ROBES.size()
 					world.avatar.journey.palette = index
 					pilgrim.model.dress(index)
 					if passage.active: passage.valley.model.dress(index)
+					if expedition.active: expedition.wayside.model.dress(index)
 					return
 				KEY_P,KEY_ESCAPE:
+					if e.keycode==KEY_ESCAPE and expedition.active and (expedition.chart.visible or expedition.guided):
+						expedition.handle(self,e)
+						return
 					withdraw()
 					return
 				KEY_L:
@@ -325,10 +346,12 @@ func _unhandled_input(e: InputEvent) -> void:
 					return
 				KEY_F5:
 					save_now()
-					if passage.active: passage.tell(feedback)
+					if expedition.active: expedition.tell(feedback)
+					elif passage.active: passage.tell(feedback)
 					else: pilgrim.display.tell(feedback)
 					return
-		if passage.active: passage.handle(self,e)
+		if expedition.active: expedition.handle(self,e)
+		elif passage.active: passage.handle(self,e)
 		else: pilgrim.handle(self,e)
 		return
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode==KEY_P and not lab.visible and not kin.visible:

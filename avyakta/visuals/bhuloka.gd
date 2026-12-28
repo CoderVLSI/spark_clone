@@ -16,7 +16,13 @@ var formed := false
 var ports := []
 var routes := []
 var home: Node3D
-var sea_level := 0.
+var valley_site := Vector2(1375.,-3687.5)
+var heights := PackedFloat32Array()
+var sky:Node
+var sun:DirectionalLight3D
+var water := ShaderMaterial.new()
+var travel_env := Environment.new()
+var sites := []
 
 func _init() -> void:
 	for n in [field,ridge,wet]:
@@ -60,35 +66,6 @@ func biome(p: Vector2,h: float) -> Color:
 func build() -> void:
 	if formed: return
 	formed = true
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	var prev := []
-	for j in CELLS+1:
-		var row := []
-		for i in CELLS+1:
-			var p := Vector2(i,j)*SPACING-Vector2.ONE*HALF
-			var h := altitude(p)
-			row.append(Vector3(p.x,maxf(-2,h),p.y))
-			if i == 0 or j == 0: continue
-			st.set_color(biome(p,h))
-			for v in [prev[i-1],prev[i],row[i],prev[i-1],row[i],row[i-1]]:
-				st.add_vertex(v)
-		prev = row
-	st.generate_normals()
-	var shape := MeshInstance3D.new()
-	shape.mesh = st.commit()
-	var terrain := StandardMaterial3D.new()
-	terrain.vertex_color_use_as_albedo = true
-	terrain.vertex_color_is_srgb = true
-	terrain.cull_mode = BaseMaterial3D.CULL_DISABLED
-	shape.material_override = terrain
-	add_child(shape)
-	var sun := DirectionalLight3D.new()
-	sun.light_energy = .88
-	sun.rotation_degrees = Vector3(-49,35,0)
-	add_child(sun)
-	home = beacon(Vector3.ZERO,Color("ffd476"))
 	for i in 4:
 		var best := Vector2.ZERO
 		var cost := INF
@@ -99,6 +76,85 @@ func build() -> void:
 				best = q
 				cost = absf(height-120.)
 		ports.append(best)
+
+	sites = [Vector2.ZERO]+ports+[valley_site]
+	_build_ground()
+	sun = DirectionalLight3D.new()
+	sun.directional_shadow_max_distance = 105.
+	add_child(sun)
+	sky = preload("res://visuals/cosmos.gd").new()
+	add_child(sky)
+	travel_env.fog_enabled = true
+	travel_env.fog_density = .00035
+	sky.setup(sun,travel_env)
+	home = beacon(Vector3.ZERO,Color("ffd476"))
+	set_travel(false)
+
+func set_travel(on:bool) -> void:
+	sun.shadow_enabled = on
+	if on:
+		# A previous survey may have moved the same directional light.
+		sky._last = -1.
+	else:
+		sun.light_energy = .88
+		sun.light_color = Color.WHITE
+		sun.rotation_degrees = Vector3(-49,35,0)
+
+func _build_ground() -> void:
+	# Keep the high-level survey samples, with level terraces around camps.
+	var stride := CELLS+1
+	heights.resize(stride*stride)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in stride:
+		for i in stride:
+			var p := Vector2(i,j)*SPACING-Vector2.ONE*HALF
+			var h := altitude(p)
+			for n in range(1,sites.size()):
+				var d := p.distance_squared_to(sites[n])
+				if d<196.*196.:
+					var level := 1420. if n==5 else altitude(sites[n])
+					h = lerpf(level,h,smoothstep(114.,196.,sqrt(d)))
+			var k := j*stride+i
+			h = maxf(-24.,h)
+			heights[k] = h
+			st.set_color(biome(p,maxf(0.,h)).srgb_to_linear())
+			st.add_vertex(Vector3(p.x,h,p.y))
+			if i>0 and j>0:
+				for index in [k-stride-1,k-stride,k,k-stride-1,k,k-1]:
+					st.add_index(index)
+	st.generate_normals()
+	var land := MeshInstance3D.new()
+	land.mesh = st.commit()
+	var earth := ShaderMaterial.new()
+	earth.shader = preload("res://visuals/region.gdshader")
+	land.material_override = earth
+	add_child(land)
+	var ocean := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(47000,47000)
+	ocean.mesh = plane
+	water.shader = preload("res://visuals/sea.gdshader")
+	ocean.material_override = water
+	ocean.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ocean)
+
+# Barycentric interpolation using the exact NW-SE diagonal in _build_ground.
+func floor_at(p:Vector2) -> float:
+	var grid := (p+Vector2.ONE*HALF).clamp(Vector2.ZERO,Vector2.ONE*HALF*2.)/SPACING
+	var cell := grid.floor().min(Vector2.ONE*(CELLS-1))
+	var u := grid-cell
+	var i := int(cell.x)+int(cell.y)*(CELLS+1)
+	var base := heights[i]*(1.-maxf(u.x,u.y))+heights[i+CELLS+2]*minf(u.x,u.y)
+	return base+heights[i+1]*maxf(u.x-u.y,0.)+heights[i+CELLS+1]*maxf(u.y-u.x,0.)
+
+func sync_travel(elapsed:float,walking:bool) -> void:
+	sky.sync(elapsed)
+	water.set_shader_parameter("clock",elapsed)
+	home.visible = not walking
+	for pair in routes:
+		for pin in pair: pin.visible = false
+	sun.shadow_enabled = walking
 
 func beacon(point: Vector3,tint: Color) -> Node3D:
 	var pin := MeshInstance3D.new()
@@ -137,6 +193,7 @@ func update_routes(world) -> void:
 		var q: Vector2 = ports[i]*progress
 		ship.position = Vector3(q.x,maxf(0,altitude(q))+size*.77,q.y)
 		ship.scale = Vector3.ONE*size*.48
+	home.visible = true
 	home.scale = Vector3.ONE*range_m*.023
 	home.position.y = 25+range_m*.02
 

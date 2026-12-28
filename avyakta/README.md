@@ -1,10 +1,10 @@
-# Avyakta 0.6 · The Living Bhūloka
+# Avyakta 0.7 · The four waystations
 
-[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-0.6-Windows-x64.zip) · [Regional map](references/bhuloka.png) · [Village](references/village.png) · [Opening](references/creation.png)
+[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-0.7-Windows-x64.zip) · [Regional map](references/travel-chart.png) · [Story journal](references/regional-journal.png) · [Village](references/village.png) · [Opening](references/creation.png)
 
 [Research methods and results](research/README.md) · [Life archive](references/kinship.png) · [Family](references/family.png)
 
-![Entering the Mandakini valley at dawn](references/valley.png)
+![Arrival on foot at Amara](references/amara.png)
 
 ## Start on Windows
 
@@ -12,7 +12,34 @@ Extract the ZIP and run Avyakta.exe. The executable is unsigned and contains the
 
 In the opening, a seeker asks how one light can appear in many lives. This is an original artistic interpretation drawing on Narayana traditions and Chidabhasa. The settlement simulation is an experiment with programmed rules. It cannot establish subjective consciousness.
 
+## Travel through Bhūloka
+
+After the opening press **M**, **2**, then **X**. If you are in witness view, press **P** first. The chart plots a course to Amara. You fly over the regional terrain and land beside its grove. Walk onto the round platform and press **T** to read a creation story. A lotus blooms above the lamp when the journal records the story.
+
+![A route from the island to Amara on the regional chart](references/travel-chart.png)
+
+| While travelling | What happens |
+|---|---|
+| M | Open or close the regional chart. From the island or valley, this also begins flight. |
+| 1–6 / Tab | Select the island, Amara, Tirava, Soma, Vela or Mandakini. Tab cycles through them. |
+| X | Fly to the selected destination and land automatically. Press again to cancel in midair. |
+| WASD / mouse / Shift | Travel, look around, fly faster or run. Hold Shift to climb steep ground. |
+| E / Q / Enter | Rise, descend or land at the current location. Landing at sea starts a swim. |
+| G | Take off from land or water. In flight, return to the island body. |
+| V / C / H | On foot, change perspective, change robes or hide the display. |
+| T | Record or reread the story at a station lamp. |
+| M then J | Open the story journal. Use 2–5 to browse entries and J to return to waypoints. |
+| Space / F5 | Pause or save. Opening the chart alone leaves the island clock running. |
+
+The four stations reflect the four island societies. Amara has a spreading tree, Tirava a watchtower, Soma a meeting hall and Vela a shrine. Each station samples the first current resident of that region when you first ask for a story. The journal keeps their name, life number, regional language and the text you encountered. The figure at the lamp represents the region. It does not count as a new resident. Two regions can tell versions of the same traditional tale.
+
+![A story from Tirava at the watchtower](references/story-station.png)
+
+The full 16 × 16 km regional surface supports walking, climbing and swimming. Walking follows the same triangles drawn in flight. Forest, rock and meadow patches load near the traveller and can appear abruptly at the edge of the loaded area. The terrain is stylized and steep in places. The detailed island and valley remain separate scenes reached through travel transitions. Manual landing near the island or the mountain gateway also enters the corresponding scene.
+
 ## Walk the Mandakini valley
+
+![Entering the Mandakini valley at dawn](references/valley.png)
 
 After the opening, press **B** in your body. If you see the island from above, press **P**, then **B**. Follow the arrow on the lower left. It turns with the camera and points directly toward your objective. You may need to go around a wall or tree.
 
@@ -23,7 +50,7 @@ After the opening, press **B** in your body. If you see the island from above, p
 
 ![The completed bridge at the crossing](references/bridge.png)
 
-Press **V** for first person, **C** to cycle four robe colours and **B** to return to the island. **F5** saves your journey. On relaunch you resume on the island and **B** brings you back to your saved valley position.
+Press **V** for first person, **C** to cycle four robe colours and **B** to return to the island. **F5** saves your journey. A save made in the valley reopens there. **G** takes you into flight above the mountain gateway.
 
 The valley is a separate 136 × 114 m walking area. Your island body rests while its 100 residents continue their lives. Soma’s discoveries add a hut, hall and tower outside the fort. The walkers and deer in the valley follow scenic routes and do not enter the research records. Residents on the island now use three animated human models, with changing head proportions and hair as they age.
 
@@ -60,7 +87,7 @@ A new game begins with the creation sequence. Press Space to skip it. You appear
 | P or Escape | Return to witness view and release the mouse |
 | L | Leave your body and open the observatory |
 
-Gold dots mark trees with fruit. Fire, deep water, floods and starvation damage the body. When it dies you reappear by the sanctuary, keeping the gift count and losing carried fruit. Witness view and flight suspend your body's needs while island life continues. Flight is a survey of regional terrain. Walking and interactions take place on the home island and in the valley.
+Gold dots mark trees with fruit. Fire, deep water, floods and starvation damage the body. When it dies you reappear by the sanctuary, keeping the gift count and losing carried fruit. Your island body rests during witness view, regional travel and the valley pilgrimage. The island population keeps living while you travel.
 
 ## Inspect simulated cognition
 
@@ -108,7 +135,7 @@ To trace a story, select a resident with Tab and press **K**. Follow the storyte
 
 ## Persistence
 
-A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. Version 0.6 writes bhuloka-v4.save and bhuloka-v4.save.bak in %APPDATA%\Godot\app_userdata\Avyakta. If neither exists, the app reads a legacy bhuloka-v2.save or its backup from 0.2 or 0.3. The legacy files remain untouched. To start over, close the app and move all four files to a backup folder. Saves made in flight resume at the body.
+A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. Version 0.7 writes bhuloka-v4.save and bhuloka-v4.save.bak in %APPDATA%\Godot\app_userdata\Avyakta. If neither exists, the app reads a legacy bhuloka-v2.save or its backup from 0.2 or 0.3. The legacy files remain untouched. To start over, close the app and move all four files to a backup folder. Saves made in flight resume in manual flight at the saved position. Press X to continue to the selected destination. Previous saves without regional data start on the island.
 
 ## What the simulation does
 

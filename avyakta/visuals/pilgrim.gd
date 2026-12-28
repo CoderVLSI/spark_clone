@@ -40,7 +40,7 @@ func enter(scene) -> void:
 	display.world = scene.world
 	display.flying = false
 	display.show()
-	display.tell("Press B to enter the Mandakini valley or explore the island on foot.")
+	display.tell("M opens the regional chart. Press B for the Mandakini valley.")
 	_saved_mouse = Input.mouse_mode
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

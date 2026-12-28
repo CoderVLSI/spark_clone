@@ -242,5 +242,5 @@ func update(scene,dt:float) -> void:
 	panel.text = "M A N D A K I N I     /     %s   ·   %s   ·   %s   ·   %s"%["Eclipse" if sky.eclipse else sky.phase,sky.season,sky.weather,sky.moon_phase]
 	panel.text += "\nStrength   %d%%      Lamps   %d / 3      %s"%[state.strength*100,state.lit.size(),"Paused" if scene.stopped else mode]
 	panel.reset_size()
-	guide.text = (notice if Time.get_ticks_msec()<until else _goal())+"\nWASD   Move     Shift   Run / Climb     E   Use     F   Pulse     V   View     C   Robes     B   Island     H   Hide"
+	guide.text = (notice if Time.get_ticks_msec()<until else _goal())+"\nWASD   Move     Shift   Run / Climb     E   Use     F   Pulse     V   View     C   Robes     M   Map     B   Island     H   Hide"
 	guide.reset_size()
