@@ -113,12 +113,17 @@ func handle(scene,e: InputEvent) -> void:
 
 # Building sites only change when the island is rebuilt or its settlements grow.
 func _build_colliders(island) -> void:
-	if _count == island.buildings.size():
+	var count:int = island.buildings.size()+100*(island.towns.structures.size() if island.towns else 0)
+	if _count == count:
 		return
-	_count = island.buildings.size()
+	_count = count
 	_blocks.clear()
 	_blocks.append({"center":TEMPLE,"half":Vector2(6,6),"yaw":0.})
 	_blocks.append({"center":Vector2(0,-1),"half":Vector2(5,1.11),"yaw":0.})
+	if island.towns:
+		for obj in island.towns.structures:
+			if obj.has_meta("half"):
+				_blocks.append({"center":Vector2(obj.position.x,obj.position.z),"half":Vector2.ONE*obj.get_meta("half"),"yaw":obj.rotation.y})
 	for key in island.buildings:
 		var node: Node3D = island.buildings[key]
 		var half := Vector2(1.45,1.45)
@@ -184,7 +189,7 @@ func _camera(scene) -> void:
 		for i in range(1,25):
 			var probe := target-look*(.2*i)
 			var p := Vector2(probe.x,probe.z)
-			if probe.y < .25 or not p.is_equal_approx(_resolve(scene.world,p)):
+			if probe.y < .25+scene.world.geology.height(p) or not p.is_equal_approx(_resolve(scene.world,p)):
 				break
 			distance = .2*i
 	var inside := distance < 1.05
@@ -235,7 +240,7 @@ func update(scene,dt: float) -> void:
 		var before: Vector2 = a.pos
 		shore_exit = Vector2.ZERO
 		if dt>0:
-			_step(w,move*dt*(6.4 if run else 3.4))
+			_step(w,move*dt*(6.4 if run else 3.4)*w.geology.speed_factor(a.pos)*w.civilization.road_factor(a.pos))
 			a.facing = Vector2.UP.rotated(-yaw)
 		var life: int = a.lives
 		var feedback: String = a.tick(w,dt)
@@ -248,7 +253,7 @@ func update(scene,dt: float) -> void:
 			yaw = 0.
 			pitch = -.085
 			moving = false
-		model.position = Vector3(a.pos.x,0,a.pos.y)
+		model.position = Vector3(a.pos.x,w.geology.height(a.pos),a.pos.y)
 		model.rotation.y = yaw+PI
 		_camera(scene)
 		model.animate(dt,moving,run,display.first_person)

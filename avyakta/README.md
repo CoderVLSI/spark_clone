@@ -1,10 +1,10 @@
-# Avyakta 0.9 · Voices on the island
+# Avyakta 1.0 · The four islands
 
-[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-0.9-Windows-x64.zip) · [Regional map](references/travel-chart.png) · [Story journal](references/regional-journal.png) · [Village](references/village.png) · [Opening](references/creation.png)
+[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-1.0-Windows-x64.zip) · [Regional map](references/travel-chart.png) · [Story journal](references/regional-journal.png) · [Village](references/village.png) · [Opening](references/creation.png)
 
 [Research methods and results](research/README.md) · [Life archive](references/kinship.png) · [Family](references/family.png)
 
-![Aruja tells the story of Narayana in a local conversation](references/conversation.png)
+![A local conversation about the visitor](references/voice-chat.png)
 
 ## Start on Windows
 
@@ -16,9 +16,50 @@ In the opening, a seeker asks how one light can appear in many lives. This is an
 
 On the island, walk within four metres of a resident and press **Enter**. In witness view, click someone or press **Tab**, then **Enter**. Type a message and press **Enter** to send. Each suggestion fills the input so you can edit it first. **Esc** closes the conversation and cancels a pending reply. The world pauses while you chat.
 
-Ask “How did the world begin?” or “What do you remember about the earthquake?” The resident can draw on their life stage, creation story, recent memories, region, language, needs and nearby hazards. Responses appear as text. You can keep talking with the same resident during that life. The game keeps up to eight exchanges per resident in memory for this session. A new life starts a fresh thread. Dialogue cannot execute commands or change the simulation.
+Ask “How did the world begin?” or “What do you remember about the earthquake?” The resident can draw on their life stage, creation story, recent memories, region, language, needs and nearby hazards. You can read responses as text or start a microphone session. You can keep talking with the same resident during that life. The game keeps up to eight exchanges per resident in memory for this session. A new life starts a fresh thread. Dialogue cannot execute commands or change the simulation.
 
 **Gemini** identifies a model response. **Local** identifies scripted dialogue. Check **Local replies only** to keep questions on the device. The game also uses local replies if Gemini is unavailable or a request fails. For live chat, see [Optional Gemini](#optional-gemini) below.
+
+### Speak with Gemini Live
+
+1. Set **GEMINI_API_KEY** as a user environment variable on your own Windows PC. Use a key from [Google AI Studio](https://aistudio.google.com/apikey). Restart the game after changing it. Never distribute your key.
+2. Allow desktop microphone access in Windows Privacy settings. Use headphones to prevent feedback. Open a resident conversation with **Enter** and click **Start voice**. Wait for **Mic on**, speak, then pause to hear the answer. You can interrupt a spoken response.
+3. **Stop voice**, **Esc** or switching away from the app ends audio capture. A session closes after three minutes. Closing a session discards queued audio. You can continue using text.
+
+Starting voice sends microphone audio and the selected resident’s simulated background to Google. Only the microphone is streamed. The game requests input and output captions, plays the returned audio and keeps completed captions in its session history. It does not write recordings or transcripts into world saves. A new voice connection begins with current resident facts. Previous text conversations are excluded from the voice setup.
+
+The default voice model is **gemini-live-1**. Six preset voices rotate across residents and lives. Voice instructions reflect fear, generosity and life stage. Each connection attempt uses one local request allowance. The provider meters actual usage separately. Google lists free and paid access, subject to availability and account quotas. See [Live models](https://ai.google.dev/gemini-api/docs/live), [WebSocket protocol](https://ai.google.dev/gemini-api/docs/live-api/get-started-websocket) and [pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-live-1). **GEMINI_LIVE_MODEL** can select another compatible BidiGenerateContent model such as **gemini-4-live**. Duplex 1 requires the different Live Interactions protocol. This build uses turn-taking with interruption.
+
+### Try one life
+
+On the home island, follow a person with **Tab** in witness view or approach them as your avatar. Press **O** to open the Source panel. It pauses the island. In witness view the arrow keys change the selected person. **O** or **Esc** closes it.
+
+| Key | Intervention |
+| --- | --- |
+| **1** | Restore health, remove hunger and clear a pending war wound. |
+| **2** | Ask a self-inquiry question. The resident revisits it during the next 30 simulation seconds. A deeply sleeping resident must wake first. |
+| **3** | Bless this life once. On the next death the resident returns at the shrine before rebirth, retaining relationships and memories. |
+| **4** | Place a floating lotus with four fruit. Each second one hungry resident within five metres can eat. Up to eight offerings can coexist. |
+| **5** | Teach the resident where every island fruit tree grows. |
+| **6** | Appear as a traveller or reveal yourself. While disguised, interventions do not directly spread beliefs about the Source. |
+
+![The Source panel](references/source.png)
+
+The home population models attachment to bodily safety, possessions, relationships, reputation and survival. Experience changes fear and the likelihood of sharing. During waking, dreaming and deep sleep, needs can still interrupt rest. Dreams combine personal experiences with creation tales. Rebirth carries decayed inclinations toward caution, kindness and gathering skill. The new resident starts without the old dream, relationships or remembered locations.
+
+### Compare four populations
+
+Press **U** on the island. Four independent populations of 100 begin from the same seed. Choose **1–4** to inspect a population. **Tab** changes charts, **F** changes speed and **E** exports CSV samples. **U** or **Esc** returns to the saved world. See [Inquiry methods and assumptions](research/INQUIRY.md).
+
+![Four independent worlds](references/inquiry.png)
+
+The metrics describe programmed behavior. For example, self-inquiry directly reduces an attachment variable. The comparison can reveal consequences for sharing or survival. It cannot demonstrate subjective awareness or liberation.
+
+### Watch settlements change
+
+Residents build homes, farms, roads and temples according to local needs and available labour. Roads increase travel speed. Crops fill granaries. Cities can form councils or kingdoms with different succession rules. Encounters, loss, dreams and the visitor influence how residents weigh competing explanations of the world. Individuals exchange these authored ideas. Ask two people what they believe and compare their answers.
+
+![Island districts, roads and rivers](references/civilization.png)
 
 ## Earthquakes, lightning and eruptions
 
@@ -34,7 +75,7 @@ In avatar or witness view on the home island, use these keys to start an event e
 
 ![A volcanic eruption near a settlement](references/volcano.png)
 
-The effects include thunder, ground rumble, a volcanic plume and a small camera shake. The events use a timed simulation with temporary terrain effects. They do not permanently reshape the landscape. **F5** saves an ongoing disaster. Pre-0.9 saves remain readable. Scripted trials, adaptive trials and the Māyāsura study exclude chat and these new hazards. The life archive records the new causes of death. Historical research CSV columns remain unchanged.
+The effects include thunder, ground rumble, a volcanic plume and a small camera shake. The eruptions leave volcanic cones and earthquakes leave dangerous fissures. Floods redirect streams and can initiate migration. The [island terrain](references/geology.png) and displacement counts persist in saves. The terrain and flow rules are simplified and limited to the home island. **F5** saves an ongoing disaster. Earlier saves load with the new systems initialized. Scripted trials, adaptive trials and the Māyāsura study exclude chat and these new hazards. The life archive records the new causes of death. Historical research CSV columns remain unchanged.
 
 ## Set sail
 
@@ -182,7 +223,7 @@ To trace a story, select a resident with Tab and press **K**. Follow the storyte
 
 ## Persistence
 
-A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. Version 0.9 writes bhuloka-v4.save and bhuloka-v4.save.bak in %APPDATA%\Godot\app_userdata\Avyakta. If neither exists, the app reads a legacy bhuloka-v2.save or its backup from 0.2 or 0.3. The legacy files remain untouched. To start over, close the app and move all four files to a backup folder. Saves made in flight resume in manual flight at the saved position. Press X to continue to the selected destination. Previous saves without regional data start on the island.
+A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. Version 1.0 writes bhuloka-v4.save and bhuloka-v4.save.bak in %APPDATA%\Godot\app_userdata\Avyakta. If neither exists, the app reads a legacy bhuloka-v2.save or its backup from 0.2 or 0.3. The legacy files remain untouched. To start over, close the app and move all four files to a backup folder. Saves made in flight resume in manual flight at the saved position. Press X to continue to the selected destination. Previous saves without regional data start on the island.
 
 ## What the simulation does
 
@@ -198,7 +239,7 @@ Gemini is the only language model. Offline action selection works through local 
 
 GEMINI_MODEL defaults to gemini-3.5-flash-lite. Override it with a compatible model available to your account. For live text chat, set the GEMINI_API_KEY environment variable and relaunch the game. Each online message sends Google your prompt, the selected resident’s simulated context and up to three recent Gemini exchanges with that resident in this life. Avoid entering sensitive details. Local dialogue stays on the device. The local chat switch only affects conversation. Background planning has a separate role and may still run.
 
-AVYAKTA_DAILY_LIMIT defaults to 15 attempted requests per rolling 24 hours across chat and background planning. The last fifth of the budget, rounded down, is reserved for conversation. At the default cap, background planning can use at most 12 requests. Each planner request covers up to ten residents. The planner waits a minute after a request. You can send follow-ups as replies arrive. Failed and cancelled attempts count. Both features respect backoff after service errors. Set it to 0 to disable calls. [Check provider quotas](https://aistudio.google.com/rate-limit). The local ledger cannot guarantee free usage.
+AVYAKTA_DAILY_LIMIT defaults to 15 attempts per rolling 24 hours shared by text chat, Live connections and background planning. The last fifth of the budget, rounded down, is reserved for conversation. At the default cap, background planning can use at most 12 requests. Each planner request covers up to ten residents. The planner waits a minute after a request. You can send follow-ups as replies arrive. Failed and cancelled attempts count. Text and planning requests back off after service errors. Voice sessions never reconnect automatically. Set it to 0 to disable calls. [Check provider quotas](https://aistudio.google.com/rate-limit). The local ledger cannot guarantee free usage.
 
 ## Development
 
@@ -210,7 +251,7 @@ godot --headless --export-release "Windows Desktop" ../Avyakta.exe
 for test in tests/test_*.gd; do godot --headless -s "$test"; done
 ```
 
-The opt-in command below measures one live batch of ten agents using the same rate limiter and may consume API quota. The offline tests mock Google responses. No live request was sent during this build.
+The opt-in command below measures one live batch of ten agents using the same rate limiter and may consume API quota. Offline tests use mock Google responses and a local WebSocket with synthetic audio. Live Google access, real microphone capture and the actual sound of a Gemini voice were not tested in this build.
 
 ```sh
 godot --headless -s tests/benchmark_gemini.gd

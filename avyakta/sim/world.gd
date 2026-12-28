@@ -17,6 +17,14 @@ const Avatar = preload("res://sim/avatar.gd")
 var trial := Trial.new()
 var avatar := Avatar.new()
 var disasters := Disasters.new()
+const Minds = preload("res://sim/minds.gd")
+const Civilization = preload("res://sim/civilization.gd")
+const Geology = preload("res://sim/geology.gd")
+const Gifts = preload("res://sim/gifts.gd")
+var minds := Minds.new()
+var civilization := Civilization.new()
+var geology := Geology.new()
+var gifts := Gifts.new()
 var forecast = preload("res://sim/forecast.gd").new()
 var lineage = preload("res://sim/lineage.gd").new()
 var ecology = preload("res://sim/ecology.gd").new()
@@ -47,6 +55,10 @@ func setup(seed_value: int) -> void:
 	trial = Trial.new()
 	avatar = Avatar.new()
 	disasters = Disasters.new()
+	minds = Minds.new()
+	civilization = Civilization.new()
+	geology = Geology.new()
+	gifts = Gifts.new()
 	research_seed = seed_value
 	_rng.seed = seed_value
 	agents.clear()
@@ -82,6 +94,8 @@ func setup(seed_value: int) -> void:
 	tradition.setup(self)
 	lineage.setup(self)
 	forecast.setup(self)
+	minds.setup(self)
+	civilization.setup(self)
 	_log("100 lives begin on the island.")
 
 func _point() -> Vector2:
@@ -133,6 +147,7 @@ func advance(delta: float) -> void:
 			_log("Water surges in the pools." if flooding else "The flood subsides.")
 		_update_fires()
 		if disasters.enabled: disasters.advance(self)
+		if geology.enabled: geology.tick(self)
 		ecology.step(self)
 		if _ticks % 20 == 0:
 			for j in fruit.size():
@@ -143,6 +158,9 @@ func advance(delta: float) -> void:
 		if _ticks % 10 == 0:
 			society.tick(self)
 			tradition.tick(self)
+			if minds.enabled: minds.tick(self)
+			if civilization.enabled: civilization.tick(self)
+			if gifts.enabled: gifts.tick(self)
 			for a in agents:
 				var record: Dictionary = lineage.records[lineage._key(a)]
 				record.tale = a.tale
@@ -220,6 +238,7 @@ func _live(a: Dictionary) -> void:
 	var distance := _danger(p)
 	var heat := p.distance_to(_nearest_fire(p))
 	var hazard := disasters.damage_rate(p) if disasters.enabled and not trial.enabled else 0.
+	var ground:float = geology.damage_rate(p) if geology.enabled else 0.
 	if hazard>0.:
 		a.hp -= hazard*STEP
 	elif heat <= FIRE_RADIUS:
@@ -233,6 +252,8 @@ func _live(a: Dictionary) -> void:
 			_remember(a, "The pool hurt me.")
 			a.boldness *= 0.9
 		a.hp -= STEP * (0.84 if flooding else 0.23)
+	elif ground>0.:
+		a.hp -= STEP * ground
 	elif a.action == "rest" and a.hunger < 0.75:
 		a.hp = minf(1, a.hp + STEP * 0.05)
 	a.inside = distance < 4
@@ -243,15 +264,19 @@ func _live(a: Dictionary) -> void:
 		var cause := "age" if a.age >= a.lifespan else ("flood" if a.inside else "hunger")
 		if a.hot and a.hp <= 0:
 			cause = "fire"
+		if ground>0. and a.hp<=0. and not a.hot and not a.inside:
+			cause = geology.hazard_name(p)
 		if hazard>0. and a.hp<=0.:
 			cause = disasters.kind
 			_remember(a,"I was caught in the %s."%cause)
 		if a.get("war_wound",false):
 			cause = "war"
+		if gifts.enabled and gifts.raise_if_blessed(self,a,cause): return
 		var child := _birth(a.id, a)
 		society.born(child,a)
 		tradition.born(child)
 		lineage.rebirth(self,a,child,cause)
+		if minds.enabled: minds.rebirth(self,a,child)
 		if trial.enabled:
 			trial.birth(self,a,child)
 		elif recall_sites and not a.known.is_empty():
@@ -270,6 +295,7 @@ func _live(a: Dictionary) -> void:
 	if disasters.enabled and disasters.evacuate(self,a):
 		_move(a)
 		return
+	if minds.enabled and minds.act(self,a): return
 	if trial.policy!="scripted":
 		trial.act(self,a)
 		return
@@ -380,6 +406,8 @@ func _move(a: Dictionary) -> void:
 	if not direction.is_zero_approx():
 		a.facing = direction
 	var speed := 4.6 if a.action == "flee" else 2.2
+	if geology.enabled: speed *= geology.speed_factor(p)
+	if civilization.enabled: speed *= civilization.road_factor(p)
 	a.pos = (p + direction * STEP * speed).limit_length(47.9)
 	if trial.enabled: trial.travel(self,a,p)
 

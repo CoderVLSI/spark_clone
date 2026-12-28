@@ -32,10 +32,13 @@ func _init() -> void:
 	assert(twin.elapsed < w.elapsed)
 	# Recreate the previous on-disk schema, including the old life records.
 	var old := Archive.snapshot(w).duplicate(true)
+	for key in ["minds","geology","gifts","civilization"]: old.erase(key)
 	old.avatar.erase("journey")
 	write_fixture(path,old)
 	assert(Archive.restore(twin,path))
 	assert(twin.elapsed==w.elapsed and twin.avatar.journey.is_empty())
+	assert(twin.minds.lives.size()==100 and twin.civilization.views.size()==100)
+	assert(not twin.geology.enabled and twin.gifts.lotuses.is_empty())
 	old.version = 2
 	old.erase("forecast")
 	old.erase("trial")

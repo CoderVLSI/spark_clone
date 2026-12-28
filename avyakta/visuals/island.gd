@@ -8,6 +8,9 @@ var daylight:DirectionalLight3D
 var pools := []
 var people := []
 var indicators := []
+var landscape_changes
+var towns
+var offerings
 var hazard_mat := StandardMaterial3D.new()
 
 func place(kind: String, p: Vector3, magnitude := 1.0, angle := 0.0) -> Node3D:
@@ -199,12 +202,24 @@ func assemble(world) -> void:
 		living.setup(actor,a.id)
 		people.append(actor)
 	setup_farm(world)
+	if world.geology.enabled:
+		landscape_changes = preload("res://visuals/geology.gd").new()
+		add_child(landscape_changes)
+	if world.civilization.enabled:
+		towns = preload("res://visuals/civilization.gd").new()
+		add_child(towns)
+	if world.gifts.enabled:
+		offerings = preload("res://visuals/offerings.gd").new()
+		add_child(offerings)
 
 func sync(world, dt: float) -> void:
 	sky.sync(world.elapsed)
 	update_fires(world.fires)
 	sync_farm(world,dt)
 	grow(world)
+	if landscape_changes: landscape_changes.sync(world)
+	if towns: towns.sync(world)
+	if offerings: offerings.sync(world)
 	hazard_mat.albedo_color = Color("ce5348") if world.flooding else Color("168598")
 	for pool in pools:
 		pool.position.y = .16 if world.flooding else .06
@@ -215,7 +230,7 @@ func sync(world, dt: float) -> void:
 		var actor: Node3D = people[a.id]
 		var age: float = a.age/a.lifespan
 		actor.scale = Vector3.ONE*(.58+.42*smoothstep(0,.31,age)-.065*smoothstep(.75,1.,age))
-		var p := Vector3(a.pos.x,0,a.pos.y)
+		var p := Vector3(a.pos.x,world.geology.height(a.pos),a.pos.y)
 		var factor := minf(1,dt*14)
 		if p.distance_squared_to(actor.position) > 4:
 			factor = 1

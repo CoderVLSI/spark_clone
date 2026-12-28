@@ -44,6 +44,12 @@ func compass() -> void:
 		var centre := map_point(disaster.center)
 		draw_circle(centre,disaster.radius*1.64,Color("ff6b365c"))
 		draw_arc(centre,disaster.radius*1.64,0,TAU,48,Color("ff9e57"),2.,true)
+	for path in world.geology.channels:
+		for i in range(1,path.size()): draw_line(map_point(path[i-1]),map_point(path[i]),Color("58beec"),2.)
+	for path in world.geology.rifts:
+		for i in range(1,path.size()): draw_line(map_point(path[i-1]),map_point(path[i]),Color("ef796b"),1.5)
+	for cone in world.geology.cones: draw_circle(map_point(cone.center),5,Color("b08873"))
+	for lotus in world.gifts.lotuses: draw_circle(map_point(lotus.pos),4,Color("ff85ce"))
 	for p in world.hazards:
 		draw_circle(map_point(p),6.7,Color("ef795b") if world.flooding else Color("599ec9"))
 	for i in world.trees.size():
@@ -83,7 +89,7 @@ func _draw() -> void:
 	if paused:
 		draw_rect(Rect2(cx-80,25,160,44),NIGHT)
 		label(Vector2(cx-80,54),"PAUSED",18,GOLD,160,HORIZONTAL_ALIGNMENT_CENTER)
-	var hint := "WASD   Move    Shift   Run    V   View    B   Valley    G   Fly    M   Map    Z   Sail    C   Robes    Y   Māyāsura    P   Witness"
+	var hint := "WASD Move   Shift Run   O Source   U Inquiry   V View   B Valley   G Fly   M Map   Z Sail   C Robes   Y Māyāsura   P Witness"
 	var action := ""
 	if flying:
 		hint = "WASD   Fly      Shift   Swift flight      E / Q   Rise / Lower      Mouse   Look      G   Return to body      P   Witness"

@@ -39,6 +39,10 @@ func tick(w, dt: float) -> String:
 		health -= dt * (0.84 if w.flooding else 0.23)
 		danger = "Flood! Reach dry ground." if w.flooding else "Deep water! Return to shore."
 		cause = "flood" if w.flooding else "deep water"
+	elif w.geology.enabled and w.geology.damage_rate(pos)>0.:
+		health -= dt*w.geology.damage_rate(pos)
+		cause = w.geology.hazard_name(pos)
+		danger = "Dangerous %s. Move to higher ground."%cause
 	elif hunger >= 1.0:
 		danger = "Starving. Eat fruit to stop losing health."
 	elif hunger >= 0.60:
@@ -117,7 +121,7 @@ func give(w) -> String:
 	food -= 1
 	gifts += 1
 	friend.hunger -= 0.5
-	w._remember(friend, "The Source offered me fruit when I was hungry.")
+	w._remember(friend, "A traveller offered me fruit." if w.gifts.anonymous else "The Source offered me fruit when I was hungry.")
 	return "You gave a fruit to %s." % friend.name
 
 func listen(w) -> String:

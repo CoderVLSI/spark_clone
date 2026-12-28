@@ -5,7 +5,7 @@ const PATH := "user://bhuloka-v4.save"
 const VERSION := 4
 
 static func sections(w) -> Dictionary:
-	return {"world":w,"disasters":w.disasters,"trial":w.trial,"avatar":w.avatar,"forecast":w.forecast,"society":w.society,"ecology":w.ecology,"lineage":w.lineage,"tradition":w.tradition}
+	return {"minds":w.minds,"civilization":w.civilization,"geology":w.geology,"gifts":w.gifts,"world":w,"disasters":w.disasters,"trial":w.trial,"avatar":w.avatar,"forecast":w.forecast,"society":w.society,"ecology":w.ecology,"lineage":w.lineage,"tradition":w.tradition}
 
 static func fields(part) -> Array:
 	var names := []
@@ -94,6 +94,13 @@ static func restore(w, path := PATH) -> bool:
 		if not data.has("world"):
 			continue
 		var parts := sections(w)
+		var missing := []
+		for key in ["minds","civilization","geology","gifts"]:
+			if not data.has(key):
+				missing.append(key)
+				var fresh = parts[key].get_script().new()
+				data[key] = {}
+				for name in fields(fresh): data[key][name] = fresh.get(name)
 		var valid := data.get("rng") is int and data.get("wildlife_rng") is int
 		for key in parts:
 			if not data.get(key) is Dictionary or not data[key].has_all(fields(parts[key])):
@@ -108,6 +115,8 @@ static func restore(w, path := PATH) -> bool:
 					obj.get(name).assign(value)
 				else:
 					obj.set(name,value)
+		if "minds" in missing: w.minds.setup(w)
+		if "civilization" in missing: w.civilization.setup(w)
 		if legacy:
 			w.forecast.setup(w)
 		w._rng.state = data.rng

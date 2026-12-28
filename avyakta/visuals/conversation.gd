@@ -1,6 +1,9 @@
 extends CanvasLayer
 ## Chat stays in memory for the current session. Only successful online
 ## turns for this same resident and life may be included in a later request.
+var live := preload("res://ai/live.gd").new()
+var voice := Button.new()
+var voice_status := ""
 var speaker := {}
 var context := {}
 var threads := {}
@@ -49,6 +52,10 @@ func setup(gemini) -> void:
 	hide()
 	layer = 8
 	client = gemini
+	add_child(live)
+	live.changed.connect(_voice_state)
+	live.caption.connect(_caption)
+	live.turn.connect(_spoken)
 	client.reply.connect(_receive)
 	var shade := ColorRect.new()
 	shade.color = Color("02131c44")
@@ -58,8 +65,8 @@ func setup(gemini) -> void:
 	card.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
 	card.offset_left = -726
 	card.offset_right = -48
-	card.offset_top = -333
-	card.offset_bottom = 333
+	card.offset_top = -364
+	card.offset_bottom = 364
 	var paper := box(Color("081e2bfa"),14,26)
 	paper.border_color = Color("dfaf61")
 	paper.border_width_top = 3
@@ -90,6 +97,8 @@ func setup(gemini) -> void:
 		var pick := Button.new()
 		button(choices,pick,pair[0])
 		pick.pressed.connect(_suggest.bind(pair[1]))
+	button(choices,voice,"Start voice")
+	voice.pressed.connect(_toggle_voice)
 	var composer := HBoxContainer.new()
 	column.add_child(composer)
 	composer.add_theme_constant_override("separation",10)
@@ -118,14 +127,47 @@ func _suggest(question:String) -> void:
 	field.grab_focus()
 	field.caret_column = question.length()
 
+func _toggle_voice() -> void:
+	if live.active:
+		live.stop()
+		return
+	if pending or local.button_pressed or not visible: return
+	var error := live.start(client,context)
+	if error: _voice_state(error)
+
+func _voice_state(message:String) -> void:
+	voice_status = message
+	if visible: _refresh()
+
+func _caption(question:String,answer:String) -> void:
+	if not visible or not live.active: return
+	_refresh()
+	if question: _line("You   /   Mic",JADE,question)
+	if answer: _line(speaker.name+"    ·    Gemini Live",GOLD,answer)
+
+func _spoken(question:String,answer:String) -> void:
+	if not visible or not live.active: return
+	var turns:Array = threads[speaker.id].turns
+	turns.append({"question":question if question else "Voice", "answer":answer if answer else "Audio reply", "source":"Gemini Live"})
+	if turns.size()>8: turns.pop_front()
+	_refresh()
+
 func _status() -> void:
+	voice.text = "Stop voice" if live.active else "Start voice"
+	voice.disabled = local.button_pressed or not pending.is_empty()
+	if live.active:
+		status.text = voice_status
+		notice.text = "Microphone session with Google   ·   Use headphones to avoid echoes. Stop voice or Esc ends capture. Sessions end after three minutes."
+		return
 	status.text = "Waiting for Gemini…" if pending else ("Local replies only" if local.button_pressed else client.chat_status())
-	notice.text = "Local replies use island facts and scripted dialogue. Chat stays in this session."
-	if not local.button_pressed and not status.text in ["Gemini offline","Gemini disabled"]:
-		notice.text = "With Gemini enabled, the game sends Google your prompt, resident details and up to three previous Gemini exchanges. Local replies are scripted."
+	if voice_status and not local.button_pressed and not pending: status.text = voice_status
+	notice.text = "Local replies are scripted. For voice, set GEMINI_API_KEY and restart the game." if not local.button_pressed else "Local replies are scripted. Microphone off. Chat stays in this session."
+	if not local.button_pressed and not client.chat_status() in ["Gemini offline","Gemini disabled"]:
+		notice.text = "Start voice sends microphone audio and resident details to Google for up to 3 minutes. Text chat sends prompts, resident details and up to 3 Gemini exchanges. Usage may incur charges."
 
 func open(scene, a:Dictionary) -> void:
 	if visible or a.is_empty(): return
+	voice_status = ""
 	speaker = a
 	var w = scene.world
 	_frame_speaker(scene,a.id)
@@ -134,6 +176,9 @@ func open(scene, a:Dictionary) -> void:
 	context.language = a.language
 	context.culture = a.culture
 	context.yuga = w.tradition.yuga
+	context.mind = w.minds.observation(a)
+	context.tradition = w.civilization.observation(a)
+	context.visitor = "a traveller of unknown identity" if w.gifts.anonymous else "the avatar of the Source"
 	context.disaster = w.disasters.message() if w.disasters.kind else ""
 	if w.disasters.kind:
 		context.distance_to_disaster_m = roundi(a.pos.distance_to(w.disasters.center))
@@ -165,6 +210,21 @@ func _frame_speaker(scene, id:int) -> void:
 	var face := actor.global_position+Vector3.UP*1.20*height
 	var forward := actor.global_basis.z.normalized()
 	var eye := face+height*(forward*2.83+Vector3.UP*.21)
+	# Keep nearby scenery out of the portrait, including manifested lotuses
+	# placed at the very feet of a speaker. Restore only what we hide here.
+	_view.hidden = []
+	var candidates:Array = scene.island.get_children()
+	if scene.island.towns: candidates.append_array(scene.island.towns.structures)
+	if scene.island.offerings: candidates.append_array(scene.island.offerings.flowers)
+	for obj in candidates:
+		if obj==actor or not obj is Node3D or not obj.visible: continue
+		if obj.scene_file_path.is_empty() and not obj.has_meta("half"): continue
+		var here:Vector3 = obj.global_position
+		var path := Geometry3D.get_closest_point_to_segment(here,face,eye)
+		var radius := 1.75 if obj.has_meta("half") or obj.scene_file_path.ends_with("tree.glb") else .61
+		if Vector2(here.x-path.x,here.z-path.z).length()<=radius:
+			obj.hide()
+			_view.hidden.append(obj)
 	camera.fov = 42.
 	camera.position = eye
 	camera.look_at(face)
@@ -176,6 +236,7 @@ func close() -> void:
 	if not visible: return
 	hide()
 	pending = ""
+	if live.active: live.stop()
 	client.cancel_chat()
 	field.release_focus()
 	field.clear()
@@ -184,6 +245,9 @@ func close() -> void:
 	scene.cam.transform = _view.camera
 	scene.cam.fov = _view.fov
 	scene.marker.visible = _view.marker
+	for obj in _view.hidden:
+		if is_instance_valid(obj): obj.show()
+	_view.hidden.clear()
 	if _view.has("avatar"): scene.pilgrim.model.visible = _view.avatar
 	scene.hud.visible = not _hud_hidden
 	scene.island.process_mode = _old_process
@@ -213,15 +277,17 @@ func _refresh() -> void:
 		_line(speaker.name+"    ·    "+turn.source,GOLD,turn.answer)
 	if pending:
 		_line("You",JADE,pending)
-	var free := pending.is_empty()
+	var free := pending.is_empty() and not live.active
 	field.editable = free
 	local.disabled = not free
 	send.disabled = not free
-	for b in choices.get_children(): b.disabled = not free
+	for b in choices.get_children():
+		if b!=voice: b.disabled = not free
 	_status()
 
 func submit(text:String) -> void:
-	if not visible or pending or text.strip_edges().is_empty(): return
+	if not visible or live.active or pending or text.strip_edges().is_empty(): return
+	voice_status = ""
 	pending = text.strip_edges().left(500)
 	field.clear()
 	var online := []
@@ -246,6 +312,16 @@ func _receive(answer:String, error:String) -> void:
 	field.grab_focus()
 
 func _local_reply(q:String) -> String:
+	if q.contains("dream"):
+		return context.mind.get("dream","") if context.mind.get("dream","") else "I cannot recall a dream yet."
+	if q.contains("death") or q.contains("rebirth"):
+		return context.tradition.get("death","I have yet to form a view about death.")
+	if q.contains("who am i") or q.contains("avatar"):
+		return context.tradition.get("avatar","I do not know yet.")
+	if q.contains("belie") or q.contains("religion"):
+		return context.tradition.get("belief","I am still wondering.")
+	if q.contains("self") or q.contains("attached"):
+		return context.mind.get("reflection","") if context.mind.get("reflection","") else "I have yet to ask what makes me who I am."
 	if q.contains("danger") or q.contains("safe") or q.contains("earthquake") or q.contains("lightning") or q.contains("volcano"):
 		if context.disaster: return "%s I’m %d metres from the centre."%[context.disaster,context.distance_to_disaster_m]
 		if context.fire_distance!=null: return "A tree is burning about %d metres from me. Stay clear of the flames."%roundi(context.fire_distance)

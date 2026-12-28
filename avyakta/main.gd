@@ -46,6 +46,8 @@ var observer_speed := 1
 var first_manifestation := false
 var marker := MeshInstance3D.new()
 var dialogue := preload("res://visuals/conversation.gd").new()
+var inquiry := preload("res://visuals/inquiry.gd").new()
+var source := preload("res://visuals/source.gd").new()
 var warnings := preload("res://visuals/warnings.gd").new()
 
 
@@ -59,6 +61,10 @@ func _ready() -> void:
 		save_due = world.elapsed+60.
 
 	world.disasters.enabled = true
+	world.minds.enabled = true
+	world.geology.enabled = true
+	world.civilization.enabled = true
+	world.gifts.enabled = true
 	add_child(island)
 	island.assemble(world)
 	island.sync(world,1.)
@@ -91,7 +97,7 @@ func _ready() -> void:
 	panel(controls,Vector2(26,-65),15)
 	controls.anchor_top = 1
 	controls.anchor_bottom = 1
-	controls.text = "P Avatar   Tab Follow   Enter Chat   7 Quake   8 Lightning   9 Volcano   Y Māyāsura   L Lab   K Kinship   I Lives   M Map   G World   Space Pause   F Speed   F5 Save   H Hide"
+	controls.text = "P Avatar   Tab Follow   Enter Chat   O Source   U Inquiry   7 Quake   8 Lightning   9 Volcano   Y Māyāsura   L Lab   K Kinship   M Map   G World   Space Pause   F Speed   F5 Save"
 	hud.add_child(atlas)
 	atlas.world = world
 	atlas.visible = false
@@ -117,6 +123,11 @@ func _ready() -> void:
 	maya.visible = false
 	maya.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	maya.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for menu in [source,inquiry]:
+		hud.add_child(menu)
+		menu.hide()
+		menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(warnings)
 	warnings.setup(self)
 	add_child(dialogue)
@@ -152,10 +163,13 @@ func update_camera() -> void:
 	cam.look_at(focus)
 
 func _process(delta: float) -> void:
-	if dialogue.visible or maya.visible or kin.visible or opening.running:
+	if dialogue.visible or maya.visible or kin.visible or opening.running or inquiry.visible or source.visible:
 		warnings.banner.hide()
 		warnings.audio.stream_paused = true
-	if dialogue.visible: return
+	if dialogue.visible or source.visible: return
+	if inquiry.visible:
+		inquiry.advance(delta)
+		return
 	if maya.visible:
 		maya.advance(delta)
 		return
@@ -309,6 +323,12 @@ func withdraw() -> void:
 	view(0)
 
 func _unhandled_input(e: InputEvent) -> void:
+	if source.visible:
+		source.handle(self,e)
+		return
+	if inquiry.visible:
+		inquiry.handle(self,e)
+		return
 	if dialogue.visible:
 		if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE: dialogue.close()
 		return
@@ -331,6 +351,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			opening.stop()
 		return
 	if e is InputEventKey and e.pressed and not e.echo and home_world==null and not (kin.visible or lab.visible or atlas.visible or terrain.visible or expedition.active or passage.active):
+		if e.keycode==KEY_U:
+			inquiry.open(self)
+			return
+		if e.keycode==KEY_O:
+			source.open(self)
+			return
 		if e.keycode in [KEY_ENTER,KEY_KP_ENTER]:
 			var a := {}
 			if world.avatar.active:
@@ -544,7 +570,7 @@ func toggle_world() -> void:
 		view(1)
 
 func _receive_decisions(items: Array) -> void:
-	if home_world == null and not maya.visible:
+	if home_world == null and not (maya.visible or inquiry.visible or source.visible or dialogue.visible):
 		world.apply_decisions(items)
 
 func _sample() -> void:
