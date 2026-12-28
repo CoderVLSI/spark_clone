@@ -3,6 +3,8 @@ extends Node3D
 var rng := RandomNumberGenerator.new()
 var library := {}
 var sky: Node
+var backdrop := []
+var daylight:DirectionalLight3D
 var pools := []
 var people := []
 var indicators := []
@@ -59,6 +61,7 @@ func lighting() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 155
 	add_child(sun)
+	daylight = sun
 	sky = preload("res://visuals/cosmos.gd").new()
 	add_child(sky)
 	sky.setup(sun,env)
@@ -77,7 +80,7 @@ func landscape() -> void:
 	ocean.size = Vector2(2600,2600)
 	var water := ShaderMaterial.new()
 	water.shader = preload("res://visuals/ocean.gdshader")
-	shape(ocean,Vector3.DOWN*0.76,water)
+	backdrop.append(shape(ocean,Vector3.DOWN*0.76,water))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rings := []
@@ -107,6 +110,10 @@ func landscape() -> void:
 				if i > 1:
 					facet(st,rings[j],ring[k],rings[k],col)
 		rings = ring
+	# Keep the witness panorama separate from the walkable regional surface.
+	var land := st
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	# Distant mountain chains and suspended crags.
 	for i in 168:
 		var a := TAU*i/168.0
@@ -140,7 +147,9 @@ func landscape() -> void:
 			var b := p+radial(TAU*(j+1)/10,r,0)
 			facet(st,a,b,p+Vector3.DOWN*r*1.9,Color("635375"))
 			facet(st,b,a,p+Vector3.UP*r*.3,Color("6fb458"))
-		place("tree",p+Vector3.UP*r*.24,r*.145,i)
+		backdrop.append(place("tree",p+Vector3.UP*r*.24,r*.145,i))
+	var mountains := st.commit()
+	st = land
 	# Grass tufts share a single mesh with the island.
 	for i in 1550:
 		var p := radial(rng.randf()*TAU,rng.randf_range(10,47),.005)
@@ -155,6 +164,7 @@ func landscape() -> void:
 	mat.vertex_color_is_srgb = true
 	mat.vertex_color_use_as_albedo = true
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	backdrop.append(shape(mountains,Vector3.ZERO,mat))
 	shape(st.commit(),Vector3.ZERO,mat).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func assemble(world) -> void:
@@ -348,3 +358,8 @@ func sync_farm(world,dt:float) -> void:
 		fields[i].visible = plot.planted
 		fields[i].scale.y = .15+plot.growth
 		fields[i].material_override.albedo_color = Color("60af49").lerp(Color("ffc83f"),plot.growth)
+
+func regional(on:bool) -> void:
+	position.y = .76 if on else 0.
+	for part in backdrop: part.visible = not on
+	daylight.visible = true

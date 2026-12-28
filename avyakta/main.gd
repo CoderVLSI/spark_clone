@@ -171,8 +171,11 @@ func _process(delta: float) -> void:
 			island.sync(world,dt*speed)
 	if world.avatar.active:
 		if expedition.active: expedition.update(self,0. if stopped else dt)
-		elif passage.active: passage.update(self,0. if stopped else dt)
-		else: pilgrim.update(self,0. if stopped else dt)
+		else:
+			terrain.water.set_shader_parameter("clock",world.elapsed)
+			if passage.active: passage.update(self,0. if stopped else dt)
+			else: pilgrim.update(self,0. if stopped else dt)
+			if not stopped: expedition.shore.outside(self)
 		return
 	if lab.visible:
 		lab.queue_redraw()
@@ -276,6 +279,8 @@ func manifest(resume:=false) -> void:
 	for item in [controls,top,details,info,marker]:
 		item.visible = false
 	world.avatar.active = true
+	if terrain.visible: toggle_world()
+	expedition.shore.begin(self)
 	pilgrim.enter(self)
 	expedition.bind(self,resume)
 
@@ -284,6 +289,7 @@ func withdraw() -> void:
 	expedition.state.zone = "home"
 	if passage.active: passage.leave(self)
 	pilgrim.leave(self)
+	expedition.shore.end(self)
 	world.avatar.active = false
 	speed = observer_speed
 	controls.visible = true
@@ -318,6 +324,18 @@ func _unhandled_input(e: InputEvent) -> void:
 						expedition.state.zone = "home"
 					else: expedition.valley(self)
 					return
+				KEY_Z:
+					if not stopped and not expedition.active and not passage.active:
+						expedition.enter(self)
+						expedition.state.point = Vector2(0,74)
+						expedition.yaw = PI
+						expedition.sail.launch(self)
+						expedition.update(self,0.)
+						return
+				KEY_R:
+					if not stopped and not expedition.active and not passage.active:
+						pilgrim.display.tell(expedition.service.share(world),5.)
+						return
 				KEY_G,KEY_M:
 					if not expedition.active:
 						expedition.enter(self)

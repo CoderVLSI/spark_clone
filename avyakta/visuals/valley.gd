@@ -1,5 +1,5 @@
 extends Node3D
-## The Mandakini valley is a separate, walkable pilgrimage landscape.
+## The Mandakini valley lies on the northern Bhūloka plateau.
 ## All geometry uses one height function including the collision surface.
 const SPAWN := Vector2(-11,40)
 const SANCTUM := Vector2(-27,-29)
@@ -14,6 +14,7 @@ var rng := RandomNumberGenerator.new()
 var noise := FastNoiseLite.new()
 var obstacles := []
 var env := Environment.new()
+var daylight:DirectionalLight3D
 var sky := preload("res://visuals/cosmos.gd").new()
 var living := preload("res://visuals/living.gd").new()
 var bridge: Node3D
@@ -56,7 +57,11 @@ func height(p:Vector2) -> float:
 	var east := 17.*smoothstep(48.,69.,p.x)
 	var bluff := smoothstep(-28.,-44.,p.y)*smoothstep(14.,38.,p.x)*9.
 	var cliff := (27.+n*12.)*smoothstep(60.,68.,-p.y)
-	return lerpf(-2.65+n,basin,bank)+west+east+bluff+cliff+smoothstep(54.,79.,p.y)*8.
+	var local := lerpf(-2.65+n,basin,bank)+west+east+bluff+cliff+smoothstep(54.,79.,p.y)*8.
+	# Taper the outer slopes onto the level regional terrace, including the
+	# river outlet. The last mesh strip overlaps just below the terrace.
+	var rim := maxf(smoothstep(68.,90.,absf(p.x)),smoothstep(67.,84.,absf(p.y)))
+	return lerpf(local,-4.,rim)-.12*maxf(0.,maxf(absf(p.x)-90.,absf(p.y)-84.))
 
 func surface(p:Vector2, built:bool) -> float:
 	if built and absf(p.x)<=9.18 and absf(p.y-8.)<=1.88:
@@ -100,6 +105,7 @@ func build(island) -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 105.
 	add_child(sun)
+	daylight = sun
 	env.fog_enabled = true
 	env.fog_density = .0031
 	add_child(sky)
@@ -141,45 +147,7 @@ func _landscape() -> void:
 	var earth := ShaderMaterial.new()
 	earth.shader = preload("res://visuals/valley_ground.gdshader")
 	mesh_node(surface_tool.commit(),earth)
-	_peaks()
 	_meadow()
-
-func _peaks() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	for i in 92:
-		var a := i*TAU/92.
-		var distance := rng.randf_range(147.,340.)
-		var center := Vector3(sin(a)*distance,-13.,cos(a)*distance)
-		var high := distance*rng.randf_range(.24,.6)
-		var radius := distance*.34
-		var previous := []
-		for k in 10:
-			var t := k/9.
-			var ring := []
-			for j in 19:
-				var b := TAU*j/19.
-				var r := radius*pow(1.-t,.83)*(1.+sin(5*b+.4*k)*.16+rng.randf_range(-.17,.17))
-				var y := high*(t+sin(PI*t)*rng.randf_range(-.09,.09))
-				ring.append(center+Vector3(cos(b)*r+.33*t*radius,y,sin(b)*r))
-			if k>0:
-				for j in 19:
-					var l := (j+1)%19
-					for tri in [[previous[j],ring[l],ring[j]],[previous[j],previous[l],ring[l]]]:
-						var n:Vector3 = (tri[2]-tri[0]).cross(tri[1]-tri[0]).normalized()
-						if n.is_zero_approx(): continue
-						var col := Color("384456").lerp(Color("8e8392"),t*.84)
-						if t>.57 and n.y>.35+rng.randf()*.4: col = Color("f2e6e4")
-						st.set_color(col)
-						for point in tri: st.add_vertex(point)
-			previous = ring
-	st.generate_normals()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.vertex_color_is_srgb = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mesh_node(st.commit(),mat)
 
 func _meadow() -> void:
 	var st := SurfaceTool.new()
@@ -210,10 +178,10 @@ func _stream() -> void:
 	waterfall.shader = water.shader
 	waterfall.set_shader_parameter("falling",true)
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(58.,149.)
+	plane.size = Vector2(58.,129.)
 	plane.subdivide_width = 56
 	plane.subdivide_depth = 145
-	mesh_node(plane,water).position.z = 10.
+	mesh_node(plane,water).position.z = .5
 	for i in 9:
 		var ribbon := BoxMesh.new()
 		var h := 23.+rng.randf_range(-1.,3.)

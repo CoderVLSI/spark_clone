@@ -78,7 +78,7 @@ func _draw() -> void:
 	if paused:
 		draw_rect(Rect2(cx-80,25,160,44),NIGHT)
 		label(Vector2(cx-80,54),"PAUSED",18,GOLD,160,HORIZONTAL_ALIGNMENT_CENTER)
-	var hint := "WASD   Move    Shift   Run    Mouse   Look    V   View    B   Valley    C   Robes    G   Fly    M   Map    Y   Māyāsura    P   Witness"
+	var hint := "WASD   Move    Shift   Run    V   View    B   Valley    G   Fly    M   Map    Z   Sail    C   Robes    Y   Māyāsura    P   Witness"
 	var action := ""
 	if flying:
 		hint = "WASD   Fly      Shift   Swift flight      E / Q   Rise / Lower      Mouse   Look      G   Return to body      P   Witness"
@@ -89,6 +89,7 @@ func _draw() -> void:
 			action = "E   Gather fruit   ·   %d left       "%world.fruit[tree]
 		if not nearby.is_empty():
 			action += "T   Listen to %s       "%nearby.name
+			if not a.journey.get("travel",{}).get("stories",{}).is_empty(): action += "R   Retell       "
 		if a.food > 0:
 			action += "Q   Eat       F   Offer fruit"
 		if action.is_empty():

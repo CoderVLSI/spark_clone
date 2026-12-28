@@ -1,5 +1,8 @@
 extends RefCounted
 ## Travel on the survey mesh. The separate island body rests throughout.
+var shore := preload("res://visuals/landfall.gd").new()
+var sail := preload("res://visuals/sailing.gd").new()
+var service := preload("res://sim/pilgrimage.gd").new()
 var active := false
 var flying := true
 var guided := false
@@ -38,7 +41,7 @@ func bind(scene,resume:bool) -> void:
 	if resume:
 		match state.zone:
 			"valley": valley(scene)
-			"foot","air": enter(scene,true)
+			"foot","air","boat": enter(scene,true)
 
 func valley(scene) -> void:
 	if active: leave(scene)
@@ -68,17 +71,22 @@ func enter(scene,resuming:=false) -> void:
 	wayside.process_mode = Node.PROCESS_MODE_INHERIT
 	wayside.model.dress(scene.world.avatar.journey.get("palette",0))
 	if not resuming:
-		state.point = t.valley_site if from_valley else scene.world.avatar.pos
+		state.point = t.valley_site+scene.passage.state.pos if from_valley else scene.world.avatar.pos
 		state.height = maxf(0,t.floor_at(state.point))+475.
 		state.yaw = 0.
 	yaw = state.yaw
-	if resuming and state.zone=="foot":
+	if resuming and state.zone=="boat":
+		sail.launch(scene,true)
+		if not sail.active: _air(scene)
+	elif resuming and state.zone=="foot":
 		_land(scene,false)
 	else:
 		_air(scene)
 	update(scene,0.)
 
 func leave(scene) -> void:
+	sail.stop()
+	shore.clear(scene)
 	active = false
 	guided = false
 	state.zone = "home"
@@ -89,10 +97,12 @@ func leave(scene) -> void:
 	scene.terrain.set_travel(false)
 	scene.island.process_mode = Node.PROCESS_MODE_INHERIT
 	scene.toggle_world()
+	scene.cam.far = 8800.
 	scene.pilgrim.display.show()
 	scene.pilgrim.update(scene,0.)
 
 func _air(scene) -> void:
+	sail.stop()
 	flying = true
 	state.zone = "air"
 	pitch = -.48
@@ -103,14 +113,16 @@ func _air(scene) -> void:
 	scene.cam.fov = 72.
 
 func _land(scene,portal:=true) -> void:
+	var auto := guided
 	guided = false
-	var t = scene.terrain
-	if portal and state.point.length()<42.:
+	sail.stop()
+	if portal and auto and state.pick==0:
 		leave(scene)
 		return
-	if portal and state.point.distance_to(t.valley_site)<23.:
+	if portal and auto and state.pick==5:
 		valley(scene)
 		return
+	if portal and shore.inside(scene,true): return
 	flying = false
 	state.zone = "foot"
 	first = false
@@ -118,7 +130,7 @@ func _land(scene,portal:=true) -> void:
 	wayside.groves.show()
 	wayside.groves.refresh(state.point)
 	state.point = wayside.resolve(state.point)
-	wayside.model.manifest()
+	if portal: wayside.model.manifest()
 	scene.cam.near = .05
 	scene.cam.far = 8800.
 
@@ -150,6 +162,10 @@ func _story(scene) -> void:
 
 func handle(scene,e:InputEvent) -> void:
 	if e is InputEventMouseMotion and not chart.visible and not guided:
+		if sail.active:
+			sail.orbit = wrapf(sail.orbit-e.relative.x*.003,-PI,PI)
+			sail.elevation = clampf(sail.elevation+e.relative.y*.003,.08,1.28)
+			return
 		yaw = wrapf(yaw-e.relative.x*.0028,-PI,PI)
 		pitch = clampf(pitch-e.relative.y*.0028,-1.45,1.35)
 		return
@@ -185,8 +201,17 @@ func handle(scene,e:InputEvent) -> void:
 				guided = true
 		KEY_ENTER,KEY_KP_ENTER:
 			if flying and not chart.visible and not scene.stopped: _land(scene)
+		KEY_Z:
+			if not scene.stopped and not chart.visible and not guided:
+				if sail.active: _land(scene,false)
+				else: sail.launch(scene)
+		KEY_E:
+			if not flying and not chart.visible and not scene.stopped and not sail.active:
+				if nearby>0 and state.point.distance_to(scene.terrain.sites[nearby])<=6.5:
+					tell(service.contract(scene.world,nearby))
+				else: tell("Walk to a waystation’s lamp for a delivery.")
 		KEY_V:
-			if not flying: first = not first
+			if not flying and not sail.active: first = not first
 		KEY_T:
 			if not flying and not chart.visible and not scene.stopped: _story(scene)
 	if active: update(scene,0.)
@@ -197,6 +222,7 @@ func _flight(scene,dt:float) -> void:
 	var limit:Vector2 = Vector2.ONE*(t.HALF-1.)
 	if guided:
 		var target:Vector2 = t.sites[state.pick]+Vector2(0,10)
+		if state.pick==5: target = t.valley_site+scene.world.avatar.journey.get("pos",Vector2(-11,40))
 		var delta := target-p
 		if dt>0. and delta.length()<2.:
 			state.point = target
@@ -208,6 +234,7 @@ func _flight(scene,dt:float) -> void:
 		var speed := clampf(delta.length()*1.65,42.,840.)
 		p = p.move_toward(target,speed*dt)
 		var floor_y := maxf(0.,t.floor_at(p))
+		if t.on_plateau(p): floor_y = maxf(floor_y,t.VALLEY_BASE+24.)
 		var clearance := lerpf(12.,450.,smoothstep(0.,850.,delta.length()))
 		state.height = maxf(floor_y+minf(80.,clearance),move_toward(state.height,floor_y+clearance,dt*2000.))
 	else:
@@ -232,8 +259,8 @@ func _look() -> Vector3:
 
 func step(t,move:Vector2,run:bool,dt:float) -> void:
 	var p:Vector2 = state.point
-	var h:float = t.floor_at(p)
-	var slope:float = (t.floor_at(p+move*.5)-h)*2.
+	var h := shore.surface(t,p)
+	var slope := (shore.surface(t,p+move*.5)-h)*2.
 	var swim := h<-.69
 	var steep := slope>.66 and not swim
 	mode = "Swimming" if swim else ("Climbing" if run else "Hold Shift to climb") if steep else "On foot"
@@ -250,14 +277,9 @@ func _walk(scene,dt:float) -> void:
 	var p:Vector2 = state.point
 	var run := Input.is_key_pressed(KEY_SHIFT)
 	step(t,_movement() if dt>0. else Vector2.ZERO,run,dt)
-	if state.point.length()<24.:
-		leave(scene)
-		return
-	if state.point.distance_to(t.valley_site)<2.5:
-		valley(scene)
-		return
+	if shore.inside(scene): return
 	var body = wayside.model
-	var h:float = t.floor_at(state.point)
+	var h := shore.surface(t,state.point)
 	body.position = Vector3(state.point.x,maxf(-1.,h),state.point.y)
 	body.rotation = Vector3(.51 if h<-.69 else (.23 if mode=="Climbing" else 0.),yaw+PI,0.)
 	var eye:Vector3 = body.position+Vector3.UP*1.46
@@ -280,8 +302,10 @@ func update(scene,dt:float) -> void:
 	if chart.visible: dt = 0.
 	if flying: _flight(scene,dt)
 	if not active: return
-	if not flying: _walk(scene,dt)
+	if sail.active: sail.update(scene,dt)
+	elif not flying: _walk(scene,dt)
 	if not active: return
+	shore.approach(scene,dt)
 	state.yaw = yaw
 	t.sync_travel(scene.world.elapsed,not flying)
 	wayside.sync(scene.world.elapsed,dt,state.stories)
@@ -297,6 +321,8 @@ func update(scene,dt:float) -> void:
 	speech.visible = visible and Time.get_ticks_msec()<until
 	if chart.visible:
 		chart.stories = state.stories
+		chart.sailing = sail.active
+		chart.travel = state
 		chart.update_chart(scene.world,state.point,yaw,state.pick,state.visited,flying)
 	if not visible: return
 	var delta:Vector2 = (t.sites[state.pick]-state.point).rotated(yaw)
@@ -304,11 +330,20 @@ func update(scene,dt:float) -> void:
 	var location:String = _name(scene,nearby) if nearby>0 else "Bhūloka"
 	var height:float = state.height if flying else maxf(0.,t.floor_at(state.point))
 	top.text = "%s     /     %s   ·   %s\n%.0f m elevation     ·     Stories  %d / 4"%[location,"Paused" if scene.stopped else mode,t.sky.phase,height,state.stories.size()]
+	top.text += "\nDeliveries  %d     ·     Retellings  %d"%[state.get("deliveries",0),state.get("retellings",0)]
 	top.reset_size()
 	var target := "%s   %s   %d m"%[_name(scene,state.pick),arrow,roundi(delta.length())]
 	if guided: target += "     ·     X   Cancel flight"
 	elif nearby>0:
 		target = "T   Hear the local creation story" if state.point.distance_to(t.sites[nearby])<6.5 else "Walk to the lamp to hear the local creation story"
+	var job := service.hint(scene.world,nearby)
+	if job and nearby>0 and state.point.distance_to(t.sites[nearby])<=6.5:
+		target += "      E   "+job
+	elif not state.get("parcel",{}).is_empty(): target += "      ·      "+job
+	if not sail.active and sail.open_water(t,state.point): target += "      Z   Launch boat"
 	var keys := "E / Q   Rise / Lower     Enter   Land     G   Home" if flying else "Shift   Run / Climb     V   View     G   Fly"
-	guide.text = target+"\nWASD   Move     "+keys+"     M   Map     Tab   Select     X   Fly to destination"
+	if sail.active:
+		guide.text = target+"\n"+sail.controls()+"     M   Map     Tab   Select"
+	else:
+		guide.text = target+"\nWASD   Move     "+keys+"     M   Map     Tab   Select     X   Fly to destination"
 	guide.reset_size()

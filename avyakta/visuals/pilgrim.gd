@@ -5,6 +5,7 @@ const SHORE := 46.5
 const MOUSE_GAIN := .0028
 const TEMPLE := Vector2(0,-8)
 var model
+var shore_exit := Vector2.ZERO
 var display := preload("res://visuals/presence.gd").new()
 var first_person := false
 var yaw := 0.
@@ -158,7 +159,9 @@ func _step(world, displacement: Vector2) -> void:
 		var p: Vector2 = a.pos+displacement/n
 		# Secondary passes handle sliding along intersecting obstacles.
 		for j in 3:
-			var q := _resolve(world,p).limit_length(SHORE)
+			var free := _resolve(world,p)
+			if free.length()>SHORE+.0001: shore_exit = free
+			var q := free.limit_length(SHORE)
 			if p.is_equal_approx(q):
 				break
 			p = q
@@ -187,6 +190,7 @@ func _camera(scene) -> void:
 	var inside := distance < 1.05
 	scene.cam.fov = 76 if inside else 62
 	scene.cam.position = model.position + Vector3.UP*1.58 if inside else target-look*distance
+	scene.cam.position += scene.island.position
 	scene.cam.look_at(scene.cam.position+look)
 	display.first_person = inside
 
@@ -229,6 +233,7 @@ func update(scene,dt: float) -> void:
 		var move := _move_input()
 		var run := Input.is_key_pressed(KEY_SHIFT)
 		var before: Vector2 = a.pos
+		shore_exit = Vector2.ZERO
 		if dt>0:
 			_step(w,move*dt*(6.4 if run else 3.4))
 			a.facing = Vector2.UP.rotated(-yaw)
@@ -239,6 +244,7 @@ func update(scene,dt: float) -> void:
 		var moving := before.distance_squared_to(a.pos)>.000001
 		if a.lives != life:
 			model.manifest()
+			shore_exit = Vector2.ZERO
 			yaw = 0.
 			pitch = -.085
 			moving = false

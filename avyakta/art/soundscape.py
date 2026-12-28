@@ -1,4 +1,4 @@
-"""Synthesize seamless running water and a struck bronze bell for Mandakini."""
+"""Synthesize river water, the Mandakini bell and sailing ambience."""
 import wave
 from pathlib import Path
 
@@ -44,6 +44,29 @@ def bell():
     save("bell", tone * (1 - np.exp(-t*950)) * np.minimum(1, (4-t)*12))
 
 
+def surf():
+    # Filtered wind and staggered swells. Integer modulation cycles and
+    # circular indexing keep both noise envelopes and splashes periodic.
+    source = np.random.default_rng(773)
+    count = 12 * RATE
+    freq = np.fft.rfftfreq(count, 1 / RATE)
+    phase = np.arange(count) * 2 * np.pi / count
+    waves = np.zeros(count)
+    for i, center in enumerate([145, 560, 1850, 4320]):
+        spectrum = np.exp(-0.5 * ((freq-center)/(.56*center))**2)
+        band = np.fft.irfft(np.fft.rfft(source.normal(size=count))*spectrum)
+        pulse = (.5+.5*np.sin(phase*4+.8*np.cos(phase*3)-.23*i))**(i+1)
+        waves += band / band.std() * (.28+.84*pulse) / (1+i*.46)
+    u = np.arange(RATE//5)/RATE
+    for _ in range(160):
+        start = source.integers(count)
+        f = source.uniform(135, 770)
+        splash = np.sin(2*np.pi*f*(u+u*u*.8))*np.exp(-u*39)*(1-np.exp(-u*450))
+        waves[(start+np.arange(len(u))) % count] += source.uniform(.45, 2.4)*splash
+    save("surf", waves)
+
+
 if __name__ == "__main__":
     water()
     bell()
+    surf()

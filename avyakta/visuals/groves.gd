@@ -76,6 +76,7 @@ func _batch(node:Node3D,groups:Dictionary,grass:bool) -> void:
 		node.add_child(cluster)
 
 func _reserved(p:Vector2,pad:float) -> bool:
+	if p.distance_squared_to(_terrain.valley_site)<132.*132.: return true
 	for site in _sites:
 		if p.distance_squared_to(site)<(CLEAR+pad)*(CLEAR+pad): return true
 	return false

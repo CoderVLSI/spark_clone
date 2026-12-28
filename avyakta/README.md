@@ -1,16 +1,35 @@
-# Avyakta 0.7 · The four waystations
+# Avyakta 0.8 · Across the waters
 
-[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-0.7-Windows-x64.zip) · [Regional map](references/travel-chart.png) · [Story journal](references/regional-journal.png) · [Village](references/village.png) · [Opening](references/creation.png)
+[Windows x64 ZIP](https://github.com/CoderVLSI/spark_clone/raw/refs/heads/avyakta/windows/Avyakta-0.8-Windows-x64.zip) · [Regional map](references/travel-chart.png) · [Story journal](references/regional-journal.png) · [Village](references/village.png) · [Opening](references/creation.png)
 
 [Research methods and results](research/README.md) · [Life archive](references/kinship.png) · [Family](references/family.png)
 
-![Arrival on foot at Amara](references/amara.png)
+![Returning to the home island by sail](references/harbour.png)
 
 ## Start on Windows
 
 Extract the ZIP and run Avyakta.exe. The executable is unsigned and contains the game data, music and six English voice clips. It can run offline. The project uses Godot 4.7.2 with the OpenGL compatibility renderer. The Windows build was smoke-tested under Wine on Linux. Native Windows and RTX 5050 performance have not been measured.
 
 In the opening, a seeker asks how one light can appear in many lives. This is an original artistic interpretation drawing on Narayana traditions and Chidabhasa. The settlement simulation is an experiment with programmed rules. It cannot establish subjective consciousness.
+
+## Set sail
+
+After the opening, press **Z** on the island to launch just off its south beach. You can also walk through the surf, swim out past the rocks and press **Z** in open water. Use **W** to drive forward, **A/D** to turn, **S** to brake or reverse and the mouse to orbit. **Z** puts you back in the water. Swim toward the temple to come ashore. **G** takes off into flight.
+
+![Sailing across Bhūloka](references/sailing.png)
+
+The wind readout shows the direction the wind travels, clockwise from north. You move faster with a following wind. Oars allow progress into a headwind. Shallows stop the hull, so reverse and turn or swim to shore. The sail, oars and wake are procedural animations. The helm uses a simplified speed and heading model. The boat is portable and can be relaunched in deep water. **F5** saves its position, course and speed.
+
+## Carry fruit and stories
+
+1. Open the chart with **M**, choose a station with **2–5**, then press **X**. Walk to the central lamp.
+2. Press **E** when a delivery is available. Each parcel removes one fruit from the fullest eligible tree in the station’s region and leaves at least one fruit on the tree. Only one parcel can be carried at a time.
+3. The destination is selected for you. Press **X** to fly there, then **E** by its lamp to deliver. The hungriest eligible resident without stored food receives the fruit. If nobody there needs food anymore, you may receive a new destination or keep the parcel for later.
+4. Press **T** to collect a local creation story. On the island press **R** within four metres of a resident to retell a collected story. The selected regional entry has priority. A listener remembers the retelling once per region per life, preserving their original teacher.
+
+![Fruit ready to deliver at the lamp](references/parcel.png)
+
+These interventions affect the saved home world. The offline experiments keep their original rules and exclude player actions.
 
 ## Travel through Bhūloka
 
@@ -35,9 +54,11 @@ The four stations reflect the four island societies. Amara has a spreading tree,
 
 ![A story from Tirava at the watchtower](references/story-station.png)
 
-The full 16 × 16 km regional surface supports walking, climbing and swimming. Walking follows the same triangles drawn in flight. Forest, rock and meadow patches load near the traveller and can appear abruptly at the edge of the loaded area. The terrain is stylized and steep in places. The detailed island and valley remain separate scenes reached through travel transitions. Manual landing near the island or the mountain gateway also enters the corresponding scene.
+The full 16 × 16 km regional surface supports walking, climbing and swimming. Walking follows the same triangles drawn in flight. Forest, rock and meadow patches load near the traveller and can appear abruptly at the edge of the loaded area. The terrain is stylized and steep in places. The detailed island and Mandakini now occupy the regional world. Walk across their boundaries or land directly from flight. The controls and local interaction rules switch as you cross. Close to shore, the water depth uses an approximation of the beach profile. You may notice a short pause when a detailed area first loads.
 
 ## Walk the Mandakini valley
+
+![Mandakini from the air](references/valley-air.png)
 
 ![Entering the Mandakini valley at dawn](references/valley.png)
 
@@ -50,9 +71,9 @@ After the opening, press **B** in your body. If you see the island from above, p
 
 ![The completed bridge at the crossing](references/bridge.png)
 
-Press **V** for first person, **C** to cycle four robe colours and **B** to return to the island. **F5** saves your journey. A save made in the valley reopens there. **G** takes you into flight above the mountain gateway.
+Press **V** for first person, **C** to cycle four robe colours and **B** to return to the island. **F5** saves your journey. A save made in the valley reopens there. **G** takes you into flight above your current position.
 
-The valley is a separate 136 × 114 m walking area. Your island body rests while its 100 residents continue their lives. Soma’s discoveries add a hut, hall and tower outside the fort. The walkers and deer in the valley follow scenic routes and do not enter the research records. Residents on the island now use three animated human models, with changing head proportions and hair as they age.
+The valley sits on a northern plateau at 1,420 m. You can climb out to the surrounding terrain. Your island body rests while its 100 residents continue their lives. Soma’s discoveries add a hut, hall and tower outside the fort. The walkers and deer in the valley follow scenic routes and do not enter the research records. Residents on the island now use three animated human models, with changing head proportions and hair as they age.
 
 The island and valley share a compressed sky clock. A day takes four simulation minutes, the moon cycles over eight days and the six seasons span 24 days. The first solar eclipse peaks at 532 simulation seconds. These cycles affect the lighting, clouds and mist. The simulation keeps its existing drought and flood rules.
 
@@ -135,7 +156,7 @@ To trace a story, select a resident with Tab and press **K**. Follow the storyte
 
 ## Persistence
 
-A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. Version 0.7 writes bhuloka-v4.save and bhuloka-v4.save.bak in %APPDATA%\Godot\app_userdata\Avyakta. If neither exists, the app reads a legacy bhuloka-v2.save or its backup from 0.2 or 0.3. The legacy files remain untouched. To start over, close the app and move all four files to a backup folder. Saves made in flight resume in manual flight at the saved position. Press X to continue to the selected destination. Previous saves without regional data start on the island.
+A saved world resumes on launch. Autosave runs every 60 simulation seconds and on normal window close. Saves include random generator state, memories, family records, crops, wildlife, territories and the simulation clock. The previous snapshot serves as a fallback when the primary file is damaged. Version 0.8 writes bhuloka-v4.save and bhuloka-v4.save.bak in %APPDATA%\Godot\app_userdata\Avyakta. If neither exists, the app reads a legacy bhuloka-v2.save or its backup from 0.2 or 0.3. The legacy files remain untouched. To start over, close the app and move all four files to a backup folder. Saves made in flight resume in manual flight at the saved position. Press X to continue to the selected destination. Previous saves without regional data start on the island.
 
 ## What the simulation does
 
@@ -180,6 +201,6 @@ blender -b -t 2 --factory-startup --python-exit-code 1 -P art/living.py
 blender -b -t 2 --factory-startup --python-exit-code 1 -P art/valley.py
 ```
 
-Run `python art/soundscape.py` with NumPy to regenerate the river loop and bell.
+Run `python art/soundscape.py` with NumPy to regenerate the river loop, bell and sailing ambience. Both water loops use forward looping in Godot.
 
 The English opening uses ElevenLabs v4 with Sudha - Warm, Clear. Running python cinema/narrate.py with the elevenlabs or ELEVENLABS_API_KEY environment variable and ffprobe installed regenerates only missing clips and consumes credits. Rebuild the original ambient music using python cinema/score.py with NumPy, then encode dawn.wav as dawn.ogg with FFmpeg.

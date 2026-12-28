@@ -24,15 +24,21 @@ func setup(scene) -> void:
 	panel.hide()
 	guide.hide()
 
-func enter(scene) -> void:
-	if scene.terrain.visible: scene.pilgrim._toggle_flight(scene)
+func prepare(scene) -> void:
 	if valley == null:
 		valley = Valley.new()
 		scene.add_child(valley)
 		valley.build(scene.island)
-	active = true
+		valley.position = Vector3(scene.terrain.valley_site.x,scene.terrain.VALLEY_BASE,scene.terrain.valley_site.y)
+		valley.current.stream_paused = true
+		valley.hide()
 	state = scene.world.avatar.journey
 	state.merge({"pos":Valley.SPAWN,"built":false,"taken":[],"lit":[],"guard":3,"enemy":WATCH,"strength":1.})
+
+func enter(scene) -> void:
+	prepare(scene)
+	active = true
+	valley.daylight.show()
 	scene.island.hide()
 	scene.island.process_mode = Node.PROCESS_MODE_DISABLED
 	scene.pilgrim.display.hide()
@@ -158,7 +164,7 @@ func _goal() -> String:
 	return "%s     %s   %.0f m"%[title,arrow,d.length()]
 
 func _resolve(p:Vector2) -> Vector2:
-	p = p.clamp(Vector2(-68,-56),Vector2(68,58))
+	p = p.clamp(Vector2(-92,-86),Vector2(92,86))
 	for block in valley.obstacles:
 		var center := Vector2(block.x,block.y)
 		if p.distance_squared_to(center)<block.z*block.z:
@@ -168,7 +174,7 @@ func _resolve(p:Vector2) -> Vector2:
 func step(move:Vector2,run:bool,dt:float) -> void:
 	var p:Vector2 = state.pos
 	var h := valley.surface(p,state.built)
-	var swim := h<-.68
+	var swim := h<-.68 and absf(p.y)<63 and absf(p.x)<29
 	var slope := (valley.surface(p+move*.4,state.built)-h)/.4
 	var climb := slope>.56 and h>0.75 and not swim
 	mode = "Swimming" if swim else ("Climbing" if run else "Hold Shift to climb") if climb else "Walking"
@@ -220,9 +226,9 @@ func update(scene,dt:float) -> void:
 	valley.current.stream_paused = scene.stopped
 	valley.bell.stream_paused = scene.stopped
 	var h := valley.surface(state.pos,state.built)
-	var swimming := h<-.68
+	var swimming := h<-.68 and absf(state.pos.y)<63 and absf(state.pos.x)<29
 	var body := valley.model
-	body.position = Vector3(state.pos.x,maxf(-1.,h),state.pos.y)
+	body.position = Vector3(state.pos.x,maxf(-1.,h) if swimming else h,state.pos.y)
 	body.rotation = Vector3(.55 if swimming else .23 if mode=="Climbing" else 0.,yaw+PI,0.)
 	var look := Vector3(-sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch))
 	var target := body.position+Vector3.UP*1.43
@@ -231,11 +237,12 @@ func update(scene,dt:float) -> void:
 		for i in range(1,26):
 			var probe := target-look*(.2*i)
 			var p := Vector2(probe.x,probe.z)
-			if probe.y<maxf(0.,valley.surface(p,state.built))+.25 or not p.is_equal_approx(_resolve(p)): break
+			if probe.y<maxf(0. if absf(p.y)<63. else -4.,valley.surface(p,state.built))+.25 or not p.is_equal_approx(_resolve(p)): break
 			distance = i*.2
 	var inside := distance<1.1
 	scene.cam.fov = 74 if inside else 62
 	scene.cam.position = target+Vector3.UP*.16 if inside else target-look*distance
+	scene.cam.position += valley.position
 	scene.cam.look_at(scene.cam.position+look)
 	body.animate(dt,not before.is_equal_approx(state.pos),run,inside)
 	var sky := valley.sky

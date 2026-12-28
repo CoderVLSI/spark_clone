@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, specular_disabled;
 uniform float clock;
 varying vec2 point;
 void vertex(){point=VERTEX.xz;}

@@ -99,10 +99,6 @@ func setup(t,scene) -> void:
 		var person := place(["human_braid","human_wrap","human","human_braid"][i],c+Vector3(-1.85,.05,.1),1.,.31,.54)
 		living.setup(person,i+3)
 		tellers.append(person)
-	var gate:Vector2 = t.valley_site
-	place("torana",Vector3(gate.x,t.floor_at(gate),gate.y))
-	for sign_ in [-1.,1.]:
-		blocks.append(Vector3(gate.x+sign_*3.75,gate.y,1.3))
 	add_child(groves)
 	groves.setup(t,library,t.sites)
 	add_child(model)

@@ -118,7 +118,7 @@ func run() -> void:
 	assert(s.passage.active and not trip.active)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	key(s,KEY_G)
-	assert(trip.active and trip.state.point==t.valley_site)
+	assert(trip.active and trip.state.point==t.valley_site+s.passage.state.pos)
 	key(s,KEY_1)
 	key(s,KEY_X)
 	for frame in 180:

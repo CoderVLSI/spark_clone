@@ -16,6 +16,9 @@ var formed := false
 var ports := []
 var routes := []
 var home: Node3D
+const VALLEY_BASE := 1420.
+const VALLEY_EDGE := Vector2(90,84)
+var ground:Node3D
 var valley_site := Vector2(1375.,-3687.5)
 var heights := PackedFloat32Array()
 var sky:Node
@@ -78,6 +81,8 @@ func build() -> void:
 		ports.append(best)
 
 	sites = [Vector2.ZERO]+ports+[valley_site]
+	ground = Node3D.new()
+	add_child(ground)
 	_build_ground()
 	sun = DirectionalLight3D.new()
 	sun.directional_shadow_max_distance = 105.
@@ -109,12 +114,22 @@ func _build_ground() -> void:
 	for j in stride:
 		for i in stride:
 			var p := Vector2(i,j)*SPACING-Vector2.ONE*HALF
-			var h := altitude(p)
+			var h := -24. if p.length()<200. else altitude(p)
 			for n in range(1,sites.size()):
 				var d := p.distance_squared_to(sites[n])
-				if d<196.*196.:
-					var level := 1420. if n==5 else altitude(sites[n])
-					h = lerpf(level,h,smoothstep(114.,196.,sqrt(d)))
+				if n==5 or d<196.*196.:
+					if n==5:
+						# Let the northern ridge rise out of the terrace. A lower
+						# southern saddle leaves a walking route into the valley.
+						if d<800.*800.:
+							var distance := sqrt(d)
+							var crest := 1600.+ridge.get_noise_2dv(p*4.)*260.
+							var north := smoothstep(-.2,.75,(valley_site.y-p.y)/maxf(distance,1.))
+							var ridge_h := lerpf(VALLEY_BASE-160.,crest,north)
+							var shoulder := lerpf(ridge_h,h,smoothstep(365.,800.,distance))
+							h = lerpf(VALLEY_BASE-4.,shoulder,smoothstep(185.,335.,distance))
+					else:
+						h = lerpf(altitude(sites[n]),h,smoothstep(114.,196.,sqrt(d)))
 			var k := j*stride+i
 			h = maxf(-24.,h)
 			heights[k] = h
@@ -129,7 +144,7 @@ func _build_ground() -> void:
 	var earth := ShaderMaterial.new()
 	earth.shader = preload("res://visuals/region.gdshader")
 	land.material_override = earth
-	add_child(land)
+	ground.add_child(land)
 	var ocean := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(47000,47000)
@@ -137,7 +152,7 @@ func _build_ground() -> void:
 	water.shader = preload("res://visuals/sea.gdshader")
 	ocean.material_override = water
 	ocean.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ocean)
+	ground.add_child(ocean)
 
 # Barycentric interpolation using the exact NW-SE diagonal in _build_ground.
 func floor_at(p:Vector2) -> float:
@@ -148,10 +163,14 @@ func floor_at(p:Vector2) -> float:
 	var base := heights[i]*(1.-maxf(u.x,u.y))+heights[i+CELLS+2]*minf(u.x,u.y)
 	return base+heights[i+1]*maxf(u.x-u.y,0.)+heights[i+CELLS+1]*maxf(u.y-u.x,0.)
 
+func on_plateau(p:Vector2) -> bool:
+	var d := (p-valley_site).abs()
+	return d.x<=VALLEY_EDGE.x and d.y<=VALLEY_EDGE.y
+
 func sync_travel(elapsed:float,walking:bool) -> void:
 	sky.sync(elapsed)
 	water.set_shader_parameter("clock",elapsed)
-	home.visible = not walking
+	home.visible = false
 	for pair in routes:
 		for pin in pair: pin.visible = false
 	sun.shadow_enabled = walking
@@ -200,9 +219,9 @@ func update_routes(world) -> void:
 func survey(cam: Camera3D,move: Vector2,dt: float,world) -> void:
 	target += move.normalized().rotated(-azimuth)*dt*range_m*.68
 	target = target.clamp(Vector2.ONE*-HALF,Vector2.ONE*HALF)
-	var dest := Vector3(target.x,maxf(0,altitude(target)),target.y)
+	var dest := Vector3(target.x,maxf(0,floor_at(target)),target.y)
 	cam.position = dest+Vector3(sin(azimuth)*cos(elevation),sin(elevation),cos(azimuth)*cos(elevation))*range_m
-	var floor_y := altitude(Vector2(cam.position.x,cam.position.z))
+	var floor_y := floor_at(Vector2(cam.position.x,cam.position.z))
 	cam.position.y = maxf(cam.position.y,floor_y+185)
 	cam.look_at(dest)
 	update_routes(world)

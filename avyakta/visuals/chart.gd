@@ -21,6 +21,8 @@ var _selected := 0
 var _visited := []
 var _flying := false
 var _regions := []
+var sailing := false
+var travel := {}
 var journal := false
 var stories := {}
 
@@ -151,7 +153,7 @@ func _draw() -> void:
 	_text(235,69,"R E G I O N A L    C H A R T",16,GOLD)
 	_text(510,69,"16 × 16 km",17,MUTED,162,HORIZONTAL_ALIGNMENT_RIGHT)
 	_cartography()
-	_text(726,68,"IN FLIGHT" if _flying else "ON FOOT",16,JADE)
+	_text(726,68,"SAILING" if sailing else ("IN FLIGHT" if _flying else "ON FOOT"),16,JADE)
 	_text(890,68,"%.2f km %s      %.2f km %s"%[absf(_here.x)*.001,"E" if _here.x>=0 else "W",absf(_here.y)*.001,"S" if _here.y>=0 else "N"],17,INK,480,HORIZONTAL_ALIGNMENT_RIGHT)
 	var delta := _points[_selected]-_here
 	draw_rect(Rect2(720,104,654,172),PANEL)
@@ -163,7 +165,7 @@ func _draw() -> void:
 	_text(1200,138,"BEARING",14,MUTED)
 	_text(1200,180,_heading(delta),24)
 	draw_line(Vector2(744,202),Vector2(1350,202),RULE)
-	var caption := "Sanctuary   ·   The island of your resting body"
+	var caption := "Home   ·   R near a resident to retell a collected story"
 	if _selected==5: caption = "River crossing   ·   Temple, cave and fort"
 	elif _selected>0:
 		var r:Dictionary = _regions[_selected-1]
@@ -181,7 +183,10 @@ func _draw() -> void:
 		_text(64,756,"J   Return to waypoints",17,GOLD)
 		_text(726,756,"2–5   Read entry       Tab   Cycle       X   Fly and land       M   Close",17,GOLD)
 		return
-	_text(730,318,"WAYPOINTS",15,MUTED)
+	var title := "WAYPOINTS"
+	var parcel:Dictionary = travel.get("parcel",{})
+	if not parcel.is_empty(): title = "FRUIT   /   %s to %s"%[_name(parcel.source),_name(parcel.target)]
+	_text(730,318,title,15,GOLD if not parcel.is_empty() else MUTED)
 	_text(1150,318,"VISITED",15,MUTED)
 	_text(1234,318,"DISTANCE",15,MUTED,116,HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in _points.size():
